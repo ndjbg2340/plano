@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plano de Villa Laura</title>
+<meta name="theme-color" content="#1f6b3a">
+<meta name="description" content="App de campo para ubicar puntos y plantas con cinta métrica. Funciona sin señal.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f6ef,#0e1810);--card:light-dark(#fff,#16231a);--ink:light-dark(#13221a,#e6efe7);--mut:light-dark(#596a5e,#9db1a2);--line:light-dark(#d3ddd4,#2b3c2f);--g:#1f6b3a;--g2:light-dark(#1f6b3a,#6fcf8f);--acc:#d9480f;--pri:light-dark(#6b3fa0,#c39bf0);--warn:light-dark(#8a5200,#ffc266);--err:light-dark(#b3261e,#ff8a80);--land:light-dark(#e8f0de,#1a2e1f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{overscroll-behavior-y:contain}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--g);color:#fff;position:sticky;top:0;z-index:5}
+.hd{max-width:960px;margin:0 auto;padding:10px 14px 0}
+h1{font-size:24px;line-height:1.05;margin:0;font-stretch:112%;font-weight:800}
+#estado{font-size:13px;margin-top:4px;opacity:.92}
+#offline{background:#8a5200;color:#fff;font-size:14px;padding:6px 14px;text-align:center}
+nav{display:flex;gap:4px;margin-top:8px}
+nav button{flex:1;background:transparent;border:0;border-bottom:4px solid transparent;color:#fff;border-radius:0;font-size:17px;opacity:.8}
+nav button[aria-selected=true]{border-bottom-color:#fff;opacity:1}
+main{max-width:960px;margin:0 auto;padding:12px 12px 120px;display:grid;gap:14px}
+section,details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+h2{font-size:19px;margin:0 0 8px}
+summary{font-size:19px;font-weight:700;cursor:pointer;min-height:32px}
+details[open] summary{margin-bottom:8px}
+label{display:block;font-size:14px;color:var(--mut);margin-bottom:2px}
+input,select,textarea{width:100%;font:16px Archivo,system-ui,sans-serif;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+textarea{min-height:64px}
+input:focus,select:focus,textarea:focus,button:focus-visible,.btn:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.f{margin-bottom:10px}
+button,.btn{font:600 16px Archivo,system-ui,sans-serif;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--g2);background:transparent;color:var(--g2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button.p{background:var(--g);border-color:var(--g);color:#fff}
+button.x{border-color:var(--err);color:var(--err)}
+button.s{min-height:36px;padding:4px 10px;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mapa{overflow:auto;border-radius:8px;background:var(--bg);max-height:70vh;border:1px solid var(--line)}
+.mapa svg{display:block;touch-action:manipulation;cursor:crosshair}
+.msg{font-size:14px;margin-top:6px}
+.warn{color:var(--warn)}.err{color:var(--err)}.ok{color:var(--g2)}.mut{color:var(--mut);font-size:14px}
+.hint{background:var(--bg);border-radius:8px;padding:8px 10px;font-size:15px;border-left:4px solid var(--acc)}
+.orden{list-style:none;margin:0;padding:0}
+.orden li{border-top:1px solid var(--line)}
+.orden button{width:100%;justify-content:flex-start;border:0;border-radius:0;color:var(--ink);font-weight:500;text-align:left;padding:8px 4px}
+.orden .st{flex:none;width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;border:2px solid var(--line);color:var(--mut)}
+.orden .hecho .st{background:var(--g);border-color:var(--g);color:#fff}
+.orden .sig .st{border-color:var(--acc);color:var(--acc)}
+.orden small{display:block;color:var(--mut);font-size:13px}
+.lst{list-style:none;margin:0;padding:0}
+.lst li{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.lst li>div{flex:1}
+.lst b{font-size:17px}
+.lst small{display:block;color:var(--mut);font-size:14px}
+.lst img{width:52px;height:52px;object-fit:cover;border-radius:6px;flex:none}
+#fotoPrev{max-width:180px;border-radius:8px;display:block;margin-top:6px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{padding:6px;border-top:1px solid var(--line);text-align:left;vertical-align:middle}
+th{color:var(--mut);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nw{white-space:nowrap}
+td input{min-height:40px;padding:6px;width:6em}
+.scroll{overflow-x:auto}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.invl{display:flex;flex-direction:column;gap:6px}.invl button{display:block;width:100%;text-align:left;padding:8px 10px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-weight:500;font-size:15px}.invl button[aria-pressed=true]{border-color:var(--g2);box-shadow:inset 0 0 0 2px var(--g2)}.invl button:disabled{opacity:.55}.invl small{display:block;color:var(--mut);font-size:13px;font-weight:400;margin-top:2px}
+.chips button{min-height:38px;border-radius:20px;font-size:14px;padding:4px 12px}
+.chips button[aria-pressed=true]{background:var(--g);border-color:var(--g);color:#fff}
+#ficha{position:fixed;left:0;right:0;bottom:0;z-index:8;background:var(--card);border-top:3px solid var(--g);box-shadow:0 -6px 24px rgb(0 0 0/.25);max-height:62vh;overflow:auto;padding:12px 14px 18px}
+#ficha .in{max-width:900px;margin:0 auto}
+#ficha h3{margin:0;font-size:20px}
+#ficha img{max-width:100%;max-height:260px;border-radius:8px;display:block;margin-top:8px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;margin:8px 0;font-size:15px}
+dt{color:var(--mut)}dd{margin:0}
+.ley{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px 14px;font-size:14px}
+.ley span{display:inline-block;width:22px;vertical-align:middle;margin-right:6px}
+pre{white-space:pre-wrap;font-size:12px;background:var(--bg);padding:8px;border-radius:8px;max-height:200px;overflow:auto}
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hdr h1{font-size:clamp(18px,5vw,24px)}
+#cargar{background:#fff;color:#1f6b3a;border-color:#fff;min-height:40px;padding:4px 12px;font-size:15px;flex:none}
+#cargar .n{background:var(--acc);color:#fff;border-radius:10px;padding:0 7px;font-size:13px}
+#modal{position:fixed;inset:0;z-index:20;background:rgb(0 0 0/.5);display:flex;align-items:center;justify-content:center;padding:16px}
+#modal .box{background:var(--card);color:var(--ink);border-radius:14px;max-width:460px;width:100%;padding:18px;box-shadow:0 12px 40px rgb(0 0 0/.35);max-height:90vh;overflow:auto}
+#modal h3{margin:0 0 8px;font-size:20px}
+#modal p{margin:6px 0}
+#aviso{position:fixed;left:12px;right:12px;bottom:14px;z-index:15;max-width:520px;margin:0 auto;background:#13221a;color:#fff;border-radius:10px;padding:10px 14px;font-size:15px;box-shadow:0 6px 24px rgb(0 0 0/.3)}
+.elige{background:var(--bg);border:2px dashed var(--acc);border-radius:8px;padding:8px 10px;font-size:15px;margin-bottom:8px;display:flex;gap:8px;align-items:center;justify-content:space-between}
+.elige button{flex:none;white-space:nowrap;padding:4px 12px}
+button[aria-pressed=true].s{background:var(--g);border-color:var(--g);color:#fff}
+td input[type=checkbox]{width:26px;min-height:26px}
+@font-face{font-family:Archivo;font-style:normal;font-weight:400 800;font-stretch:100% 125%;font-display:swap;src:url(fonts/archivo-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+body.sin-datos>header,body.sin-datos>main{display:none!important}
+#inicio{max-width:560px;margin:0 auto;padding:28px 16px 60px}
+#inicio .logo{width:72px;height:72px;border-radius:16px;display:block}
+#inicio h1{color:var(--g2);font-size:28px;margin:14px 0 6px}
+#inicio .caja{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:16px 0}
+#inicio .caja h2{margin-top:0}
+label.btn.p{background:var(--g);border-color:var(--g);color:#fff}
+#nueva{background:#0b4f8a;color:#fff;font-size:14px;padding:6px 14px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+#nueva[hidden]{display:none}
+#instalar{background:#13221a;color:#fff;font-size:14px;padding:6px 14px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+#instalar[hidden]{display:none}
+#instalar button{background:#fff;color:#13221a;border-color:#fff;min-height:34px;padding:2px 12px;font-size:14px}
+#nueva button{background:#fff;color:#0b4f8a;border-color:#fff;min-height:34px;padding:2px 12px;font-size:14px}
+#paqL li{flex-wrap:wrap}
+#paqL li>div:first-child{flex:1 1 100%}
+#paqL .row{flex:none}
+.sep{border:0;border-top:1px solid var(--line);margin:14px 0}
+</style>
+</head>
+<body class="sin-datos">
+<div id="inicio" hidden>
+<img class="logo" src="icons/icon-192.png" alt="">
+<h1 class="ini">Plano de Villa Laura</h1>
+<p>App de campo para ubicar puntos y plantas con cinta métrica. Guarda todo en este celular y funciona sin señal.</p>
+<div class="caja">
+<h2 id="iniTit">Para empezar</h2>
+<p id="iniTxt">Abre en este celular el enlace de datos que te mandó Claude en el chat. También puedes elegir el archivo de la parcela.</p>
+<div class="row" id="iniBtns"><label class="btn p" for="iniArch">Elegir archivo de la parcela</label><input id="iniArch" type="file" accept=".json,.txt,application/json,text/plain" hidden></div>
+<div class="row" id="iniInstalar" hidden style="margin-top:10px"><button type="button" id="iniInstalarBtn">Instalar en este celular</button></div>
+<div class="row" id="iniConf" hidden><button type="button" class="p" id="iniSi">Usar los datos nuevos</button><button type="button" id="iniNo">Seguir con los que tengo</button></div>
+<div id="iniMsg" class="msg"></div>
+</div>
+<p class="mut">La página no envía tus datos a ningún lado: quedan solo en este celular. Autor: NDJBG.</p>
+</div>
+<header>
+<div class="hd">
+<div class="hdr"><h1 id="titulo">Plano de Villa Laura</h1><button type="button" id="cargar">Cargar datos</button></div>
+<div id="estado">Cargando…</div>
+<nav role="tablist"><button type="button" role="tab" id="tMedir" aria-selected="true">Medir</button><button type="button" role="tab" id="tVer" aria-selected="false">Ver plano</button></nav>
+</div>
+<div id="offline" hidden>Sin señal: la app sigue funcionando y todo queda guardado en el celular.</div>
+<div id="nueva" hidden>Hay una versión nueva de la app. <button type="button" id="nuevaBtn">Actualizar</button></div>
+<div id="instalar" hidden>Instálala para abrirla sin señal desde su ícono. <button type="button" id="instalarBtn">Instalar</button></div>
+</header>
+
+<main id="pMedir">
+<section>
+<h2>Orden de medición</h2>
+<ul class="orden" id="orden"></ul>
+<p class="mut">Toca un paso para llenar el formulario. Mide siempre al centro del poste de la madrina, del tronco o de la tapa.</p>
+</section>
+
+<section>
+<h2>Dónde está</h2>
+<div class="row" style="margin-bottom:8px"><button type="button" class="s" data-z="M+">Acercar</button><button type="button" class="s" data-z="M-">Alejar</button><button type="button" class="s" id="elegirBtn" aria-pressed="false">Elegir referencias en el plano</button><span class="mut">Toca el plano donde está, más o menos.</span></div>
+<div id="eligeTxt" class="elige" hidden></div>
+<div class="mapa" id="mapaM"><svg id="svgM" role="img" aria-label="Plano para ubicar el punto"></svg></div>
+</section>
+
+<section id="formSec">
+<h2 id="formTit">Nuevo registro</h2>
+<div class="g2">
+<div class="f"><label for="especie">Qué es</label><select id="especie"></select></div>
+<div class="f" id="otraF" hidden><label for="otra">¿Cuál?</label><input id="otra" autocomplete="off"></div>
+<div class="f"><label for="codigo">Código</label><input id="codigo" autocomplete="off" placeholder="Se sugiere solo"></div>
+</div>
+<div class="f" id="invF" hidden><label>Del inventario <span class="mut" style="font-weight:400">· toca el que estás midiendo</span></label><div id="invL" class="invl"></div><p class="mut" id="invH" style="margin:4px 0 0"></p></div>
+<div class="f" id="loteChk"><label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:16px"><input type="checkbox" id="esLote" style="width:22px;min-height:22px"> Es una esquina de un lote de cultivo</label></div>
+<div class="g2" id="loteF" hidden>
+<div class="f"><label for="lote">Lote</label><input id="lote" autocomplete="off" placeholder="YUC-L1"></div>
+<div class="f"><label for="conteo">Matas contadas en el lote</label><input id="conteo" inputmode="numeric" autocomplete="off" placeholder="Opcional"></div>
+</div>
+<div class="g2" id="plantaF">
+<div class="f"><label for="edad">Edad aproximada</label><select id="edad"></select></div>
+<div class="f" id="cantF"><label for="cant">Cantidad de matas</label><input id="cant" inputmode="numeric" value="1" autocomplete="off"></div>
+</div>
+
+<h2 style="margin-top:4px">Medidas con cinta</h2>
+<div id="sug" class="hint">Toca el plano y te sugiero cómo medirlo.</div>
+<div class="chips" id="metodo" style="margin-top:10px"><button type="button" data-m="tri" aria-pressed="true">Triángulo: dos distancias</button><button type="button" data-m="perp" aria-pressed="false">Cerca y ángulo recto</button><button type="button" data-m="hil" aria-pressed="false">Hilera de plantas</button></div>
+<div class="g2" id="triF" style="margin-top:10px">
+<div class="f"><label for="r1" id="r1L">Referencia 1</label><select id="r1"></select></div>
+<div class="f"><label for="d1" id="d1L">Distancia a la 1 (m)</label><input id="d1" inputmode="decimal" autocomplete="off"></div>
+<div class="f"><label for="r2" id="r2L">Referencia 2</label><select id="r2"></select></div>
+<div class="f"><label for="d2" id="d2L">Distancia a la 2 (m)</label><input id="d2" inputmode="decimal" autocomplete="off"></div>
+</div>
+<div class="row" id="ladoF"><span id="ladoTxt" class="mut"></span><button type="button" class="s" id="ladoBtn" hidden>Cambiar de lado</button></div>
+<div id="hilF" hidden>
+<div class="mut" style="margin-top:12px">¿Cómo mediste la hilera?</div>
+<div class="chips" id="hModo" style="margin-top:4px"><button type="button" data-hm="entre" aria-pressed="true">Entre la primera y la última</button><button type="button" data-hm="linea" aria-pressed="false">Desde una, paralela a una cerca</button></div>
+<div class="g2" style="margin-top:10px">
+<div class="f"><label for="hA">Primera planta (ya medida)</label><select id="hA"></select></div>
+<div class="f" id="hBF"><label for="hB">Última planta (ya medida)</label><select id="hB"></select></div>
+<div class="f" id="hLF" hidden><label for="hL">Paralela a la cerca</label><select id="hL"></select></div>
+<div class="f" id="hDF" hidden><label for="hD">Hacia</label><select id="hD"></select></div>
+<div class="f" id="hPF" hidden><label for="hP">Distancia entre plantas (m)</label><input id="hP" inputmode="decimal" autocomplete="off"></div>
+<div class="f"><label for="hN" id="hNL">Plantas en total, con las dos puntas</label><input id="hN" inputmode="numeric" autocomplete="off"></div>
+</div>
+</div>
+<div id="calc" class="msg"></div>
+
+<div class="f" style="margin-top:10px"><label>Foto (opcional)</label>
+<div class="row"><label class="btn" for="foto" style="color:var(--g2)">Tomar o elegir foto</label><button type="button" class="s x" id="fotoQuitar" hidden>Quitar foto</button></div>
+<input id="foto" type="file" accept="image/*" hidden>
+<p class="mut">Si al volver de la cámara la app se reinicia (pasa en algunos celulares), lo guardado sigue ahí, pero se pierde lo que estabas escribiendo. Para evitarlo, toma la foto con la cámara normal y elígela de la galería.</p>
+<img id="fotoPrev" alt="Foto del registro" hidden></div>
+<div class="f"><label for="notas">Observaciones</label><textarea id="notas"></textarea></div>
+<div class="g2"><div class="f"><label for="fecha">Fecha</label><input id="fecha" type="date"></div><div></div></div>
+<div class="row">
+<button class="p" id="guardar" type="button">Guardar</button>
+<button id="cancelar" type="button">Limpiar</button>
+<button class="x" id="borrar" type="button" hidden>Borrar</button>
+</div>
+<div id="fmsg" class="msg"></div>
+</section>
+
+<details id="ladosSec" open>
+<summary>Lados del lindero</summary>
+<p class="mut">Mide de madrina a madrina, al centro del poste. Si pasa de 30 m, clava una estaca a los 30 m y suma el resto. La diferencia con el plano dice si las madrinas están donde dice el plano.</p>
+<div class="scroll"><table id="lados"></table></div>
+<label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:16px;margin-top:10px"><input type="checkbox" id="ajusteChk" style="width:24px;min-height:24px"> Ajustar el plano con los lados medidos</label>
+<div id="ajusteTxt" class="msg mut"></div>
+</details>
+
+<details id="estSec">
+<summary>Estacas en PRI y DIV</summary>
+<p class="mut">Clava la estaca con la cinta como dice debajo de cada punto. Márcala como puesta y, si puedes, mide la comprobación. Si cuadra (menos de 0,30 m de diferencia), la app la ofrece como referencia.</p>
+<div class="scroll"><table id="estacas"></table></div>
+</details>
+
+<details id="regSec">
+<summary>Registros (<span id="nReg">0</span>)</summary>
+<ul class="lst" id="lista"></ul>
+</details>
+
+<details id="paqSec">
+<summary>Paquetes cargados (<span id="nPaq">0</span>)</summary>
+<p class="mut">Cada vez que tocas «Cargar datos» se crea un paquete nuevo con todo lo que hay hasta ese momento, con fecha y hora en el nombre. Ninguno reemplaza a otro. Quedan guardados en este celular. Para que Claude los lea, toca «Compartir» y mándalo al chat del proyecto, o «Guardar archivo» y adjúntalo allá. Las fotos van aparte.</p>
+<ul class="lst" id="paqL"></ul>
+<div class="row" style="margin-top:8px"><button type="button" class="s" id="fotosBtn" hidden>Compartir fotos nuevas</button></div>
+</details>
+
+<details>
+<summary>Respaldo</summary>
+<p class="mut">Copia los datos para pegarlos en el chat o en una hoja de cálculo. Para recuperar todo (por ejemplo, en otro celular), abre el archivo de un paquete o pega un respaldo completo.</p>
+<div class="row"><button id="copiarCsv" type="button">Copiar tabla (CSV)</button><button id="copiarJson" type="button">Copiar respaldo completo</button></div>
+<div id="cmsg" class="msg"></div>
+<pre id="salida" hidden></pre>
+<div class="row" style="margin-top:10px"><label class="btn" for="abrirArch">Abrir paquete o respaldo (archivo)</label><input id="abrirArch" type="file" accept=".json,.txt,application/json,text/plain" hidden></div>
+<label for="importar" style="margin-top:10px">Pegar un respaldo para recuperarlo</label>
+<textarea id="importar" placeholder="Pega aquí un respaldo completo"></textarea>
+<div class="row" style="margin-top:6px"><button id="importarBtn" type="button">Recuperar respaldo</button></div>
+<div id="imsg" class="msg"></div>
+<hr class="sep">
+<h3 style="margin:0 0 4px;font-size:17px">Archivo de la parcela</h3>
+<p class="mut" id="parcelaTxt" style="margin:0 0 8px"></p>
+<div class="row"><label class="btn" for="parcelaArch">Cambiar archivo de la parcela</label><input id="parcelaArch" type="file" accept=".json,.txt,application/json,text/plain" hidden></div>
+<div id="pmsg" class="msg"></div>
+<p class="mut" id="acerca" style="margin-top:12px"></p>
+</details>
+</main>
+
+<main id="pVer" hidden>
+<section>
+<div class="chips" id="capas"></div>
+<div class="row" style="margin:8px 0"><button type="button" class="s" data-z="V+">Acercar</button><button type="button" class="s" data-z="V-">Alejar</button><span class="mut">Toca un punto, una planta o una zona para ver su ficha. Acerca para ver todas las cotas.</span></div>
+<div class="mapa" id="mapaV" style="max-height:78vh"><svg id="svgV" role="img" aria-label="Plano completo de la parcela con cotas, zonas, referencias y plantas"></svg></div>
+<p class="mut">Linderos y áreas: plano de loteo, ajustado a sus medidas oficiales. Gris: ubicación aproximada del bosquejo, falta medir. Norte arriba, como en el plano de loteo.</p>
+</section>
+<section>
+<h2>Zonas</h2>
+<div class="scroll"><table id="zonasT"></table></div>
+</section>
+<section>
+<h2>Lo registrado</h2>
+<div id="resumen"></div>
+</section>
+<section>
+<h2>Cómo marcar los puntos imaginarios</h2>
+<p class="mut">Ninguno tiene madrina. Para marcarlos en campo, mide sobre el lindero desde la madrina indicada y clava una estaca.</p>
+<div class="scroll"><table id="replanteo"></table></div>
+</section>
+<section>
+<h2>Leyenda</h2>
+<div class="ley" id="ley"></div>
+</section>
+</main>
+
+<div id="ficha" hidden><div class="in"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h3 id="fTit"></h3><button type="button" class="s" id="fCerrar">Cerrar</button></div><div id="fCuerpo"></div></div></div>
+<div id="modal" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="mTit"><h3 id="mTit"></h3><div id="mCuerpo"></div><div class="row" style="margin-top:14px;justify-content:flex-end"><button type="button" id="mNo">Cancelar</button><button type="button" class="p" id="mSi">Sí, cargar</button></div></div></div>
+<div id="aviso" role="status" hidden></div>
+
+<script>
+function iniciarApp(G,INV,OPC){
+const KEY='vl-plano-v2',PKEY='vl-plano-v2-pend';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const hoy=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const hora=t=>new Date(t).toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit',hour12:false});
+const nf=(x,d=2)=>(Math.round(x*10**d)/10**d).toLocaleString('es-CO',{minimumFractionDigits:d,maximumFractionDigits:d});
+const num=v=>{const x=parseFloat(String(v??'').trim().replace(',','.'));return isFinite(x)?x:NaN};
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const cmpC=(a,b)=>String(a).localeCompare(String(b),'es',{numeric:true});
+
+/* ---------- datos fijos del plano ---------- */
+const FIX={};for(const k in G.puntos)FIX[k]=G.puntos[k];
+const PLAN={};for(const k in FIX)PLAN[k]={x:FIX[k].x,y:FIX[k].y};
+const VERSION='3.3.1';
+const MADS=Object.keys(FIX).filter(k=>FIX[k].tipo==='madrina').sort(cmpC);
+const PER=G.perimetro.map(k=>FIX[k]);
+const LIN=G.lineas;
+const ZON=G.zonas.map(z=>({...z,poly:z.vertices.map(k=>FIX[k])}));
+const LT=k=>((G.lotesNombres||{})[k]||k);
+const LADOS=[['MAD-01','MAD-02','Norte del '+LT('L3')],['MAD-02','MAD-03','Este del '+LT('L3')],['MAD-03','MAD-04','Sur del '+LT('L3')],['MAD-04','MAD-05','Sur del '+LT('L2')+' (frente)'],['MAD-05','MAD-06','Oeste del '+LT('L2')],['MAD-01','MAD-04','Oeste del '+LT('L3')+', recta (opcional)'],['MAD-04','MAD-06','Diagonal del '+LT('L2')+' (opcional)'],['MAD-02','MAD-04','Diagonal del '+LT('L3')+' (opcional)']]
+  .map(([a,b,n])=>({a,b,n,k:a+'|'+b,plan:dist(FIX[a],FIX[b]),of:(LIN.find(l=>l.de===a&&l.a===b)||{}).oficial||null}));
+/* ---------- ajuste del plano con los lados medidos ---------- */
+/* Cada punto que no es madrina se rehace desde las madrinas como se marca en campo:
+   f→h a la misma distancia (m: a la misma fracción, para las mitades); PRI-02 es un cruce. */
+const REGLA={'PRI-01':{f:'MAD-01',h:'MAD-04'},'PRI-04':{f:'MAD-01',h:'MAD-02',m:1},'PRI-03':{f:'MAD-02',h:'MAD-03',m:1},'PRI-05':{f:'MAD-04',h:'MAD-03',m:1},
+ 'PRI-06':{f:'MAD-05',h:'MAD-04'},'POR-01':{f:'MAD-05',h:'MAD-04'},'DIV-S':{f:'MAD-06',h:'PRI-01'},'DIV-N':{f:'MAD-01',h:'MAD-04'},
+ 'PRI-02':{x:['PRI-04','PRI-05','PRI-01','PRI-03']}};
+Object.assign(REGLA,G.reglasExtra||{});
+const ORDR=['PRI-01','PRI-04','PRI-03','PRI-05','PRI-06','POR-01','DIV-S','DIV-N',...(G.ordenExtra||[]),'PRI-02'];
+const marco=(A,B)=>{const L=dist(A,B);return {L,ux:(B.x-A.x)/L,uy:(B.y-A.y)/L}};
+ORDR.forEach(c=>{const r=REGLA[c];if(!r.f||!PLAN[c])return;const A=PLAN[r.f],B=PLAN[r.h],P=PLAN[c],{L,ux,uy}=marco(A,B);r.a=(P.x-A.x)*ux+(P.y-A.y)*uy;r.b=-(P.x-A.x)*uy+(P.y-A.y)*ux;r.t=r.a/L;if(r.m){r.t=0.5;r.b=0}});
+const cruce=(A,B,P,Q)=>{const rx=B.x-A.x,ry=B.y-A.y,sx=Q.x-P.x,sy=Q.y-P.y,den=rx*sy-ry*sx;if(Math.abs(den)<1e-9)return null;const u=((P.x-A.x)*sy-(P.y-A.y)*sx)/den;return {x:A.x+u*rx,y:A.y+u*ry}};
+function resolver(N,b){const n=b.length,M=N.map((f,i)=>[...f,b[i]]);
+  for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;if(Math.abs(M[p][c])<1e-12)return null;[M[c],M[p]]=[M[p],M[c]];
+    for(let r=0;r<n;r++){if(r===c)continue;const f=M[r][c]/M[c][c];if(f)for(let q=c;q<=n;q++)M[r][q]-=f*M[c][q]}}
+  return M.map((f,i)=>f[n]/f[i])}
+const CERCAS=[['MAD-01','MAD-02'],['MAD-02','MAD-03'],['MAD-03','MAD-04'],['MAD-04','MAD-05'],['MAD-05','MAD-06']];
+const ESTC=['POR-01','PRI-01','PRI-02','PRI-03','PRI-04','PRI-05','PRI-06','DIV-N','DIV-S'];
+const COMP={'PRI-01':'MAD-04','PRI-02':'MAD-01','PRI-03':'MAD-03','PRI-04':'MAD-02','PRI-05':'MAD-03','PRI-06':'MAD-04','DIV-N':'MAD-06','DIV-S':'DIV-N','POR-01':'MAD-05'};
+const nivE=c=>c==='PRI-02'||c==='DIV-S'?2:1;
+const ESP=[
+ ['Árboles y frutales',[['Árbol grande (por identificar)','ARB'],['Totumo','TOT'],['Almendro','ALM'],['Mango','MAN'],['Cítrico (limón, naranja…)','CIT'],['Plátano','PLA'],['Coco','COC'],['Ciruela','CIR'],['Piña','PIN'],['Frutal por identificar','FRU'],['Nim','NIM'],['Palma','PAL'],['Cerca viva','CER']]],
+ ['Cultivos y huerta',[['Yuca','YUC'],['Patilla','PAT'],['Melón','MEL'],['Caupí','CAU'],['Ají','AJI'],['Sábila','SAB'],['Semillero','SEM']]],
+ ['Otras plantas',[['Cactus','CAC'],['Ornamental','ORN'],['Plántulas del muro','MUR'],['Por identificar','PID']]],
+ ['Referencias',[['Esquina de la casa','CAS'],['Pozo séptico','PSE'],['Pozo de agua','POZ'],['Depósito','DEP'],['Portón','POR'],['Poste de luz','POS'],['Caseta de ladrillo','CSL']]],
+ ['',[['Otra…','']]]];
+const ESPF=ESP.flatMap(([g,l])=>l.map(([n,p])=>({n,p,g})));
+const CULT=['Yuca','Patilla','Melón','Caupí','Ají','Plátano','Piña'];
+const EDAD=[['','Sin dato'],['0.5','15 días'],...Array.from({length:24},(_,i)=>[String(i+1),(i+1)+(i?' meses':' mes')]),['25','Más de 2 años']];
+const INVP={};INV.forEach(r=>INVP[r.c]=r);
+const esLoteCod=c=>/-L\d+$/.test(c);
+const APX={};G.aprox.puntos.forEach(p=>APX[p.codigo]=p);
+G.aprox.casa.esquinas.forEach((c,i)=>APX[c]={codigo:c,nombre:'Esquina de la casa',x:G.aprox.casa.poligono[i][0],y:G.aprox.casa.poligono[i][1]});
+const ORDEN=[
+ {t:'Lados del lindero',d:'De madrina a madrina',lados:true},
+ {t:'Esquinas de la casa',d:'CAS-01 noroeste y CAS-04 suroeste: desde la cerca oeste, con ángulo recto. CAS-03 sureste: desde MAD-05 o POR-01 y MAD-04. CAS-02 noreste: desde CAS-01 y CAS-03, a lo largo de las paredes',esp:'Esquina de la casa',codes:['CAS-01','CAS-04','CAS-03','CAS-02']},
+ {t:'Pozo séptico',d:'Centro de la tapa',esp:'Pozo séptico',codes:['PSE-01']},
+ {t:'Totumo',d:'Centro del tronco',esp:'Totumo',codes:['TOT-01']},
+ {t:'Pozo de agua y depósito',d:'Centro del tubo amarillo y del barril',esp:'Pozo de agua',codes:['POZ-01','DEP-01']},
+ {t:'Árboles grandes',d:'Centro del tronco: ARB-01 (antes «cangle») y ARB-02, el de tronco claro de al lado',esp:'Árbol grande (por identificar)',codes:['ARB-01','ARB-02']},
+ {t:'Plátanos',d:'Una mata por registro; elige en «Del inventario» cuál es',esp:'Plátano',pre:'PLA',min:1},
+ {t:'Ajíes',d:'Una mata o un grupo con su cantidad',esp:'Ají',pre:'AJI',min:1},
+ {t:'Yucal',d:'E1 noroeste, E2 noreste, E3 sureste, E4 suroeste; y el conteo de matas',esp:'Yuca',lote:'YUC-L1',min:4}];
+
+/* ---------- estado ---------- */
+let st={pts:{},lados:{},ladosUpd:0,estacas:{},estacasUpd:0},pend=[],localOk=true;
+let db=null,assets=null,ultima=0,sinc=false,idb=null;
+let tent=null,editId=null,fotoNueva=null,fotoQuitada=false,ladoSel=null,refsManual=false,borrarArm=0,metodo='tri',metodoManual=false,sugAct=null;
+let AJ=null,hModo='entre',hLManual=false,elige=null,selV=null,ultTipo='mouse',paqs=[],envi=false;const memPaq={};
+let zoom={M:1,V:1},capas={lineas:true,zonas:true,cotas:true,plantas:true,nombres:true,bosquejo:true};
+let C={pos:{},info:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.pts)st={lados:{},ladosUpd:0,estacas:{},estacasUpd:0,...s}}catch(e){}
+try{paqs=JSON.parse(localStorage.getItem('vl-paquetes')||'[]')}catch(e){paqs=[]}
+try{pend=JSON.parse(localStorage.getItem(PKEY)||'[]')}catch(e){}
+const guardarLocal=()=>{try{localStorage.setItem(KEY,JSON.stringify(st));localStorage.setItem(PKEY,JSON.stringify(pend));localOk=true}catch(e){localOk=false}};
+const vivos=()=>Object.values(st.pts).filter(p=>!p.borrado);
+/* registros de la versión anterior: y al sur y MAD-07 */
+Object.values(st.pts).forEach(p=>{if(p.v===3)return;if(p.ty!=null)p.ty=-p.ty;['mad','hacia'].forEach(k=>{if(p[k]==='MAD-07')p[k]='PRI-01'});p.v=3;if(!pend.includes(p.id))pend.push(p.id)});
+guardarLocal();
+
+/* ---------- fotos en el celular ---------- */
+const abrirIdb=()=>new Promise(r=>{try{const q=indexedDB.open('vl-fotos',1);q.onupgradeneeded=()=>q.result.createObjectStore('f');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});
+const idbOp=(modo,fn)=>new Promise(r=>{if(!idb)return r(null);try{const t=idb.transaction('f',modo),q=fn(t.objectStore('f'));q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}});
+const fotoPut=(id,b)=>idbOp('readwrite',s=>s.put(b,id)),fotoGet=id=>idbOp('readonly',s=>s.get(id)),fotoDel=id=>idbOp('readwrite',s=>s.delete(id));
+const urls={};
+async function urlFoto(p){
+  if(!p)return null;
+  if(p.fotoPend){if(urls[p.id])return urls[p.id];const b=await fotoGet(p.id);if(b)return urls[p.id]=URL.createObjectURL(b)}
+  if(p.foto)return '/_blob/'+encodeURIComponent(p.foto);
+  return null;
+}
+async function comprimir(file){
+  try{const bm=await createImageBitmap(file);const k=Math.min(1,1280/Math.max(bm.width,bm.height));
+    const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+    return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',0.72));
+  }catch(e){return file}
+}
+
+/* ---------- geometría ---------- */
+function dentro(p,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a.y>p.y)!==(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)c=!c}return c}
+const area=ps=>{let s=0;for(let i=0;i<ps.length;i++){const a=ps[i],b=ps[(i+1)%ps.length];s+=a.x*b.y-b.x*a.y}return Math.abs(s)/2};
+const zonaDe=p=>{const z=ZON.find(z=>dentro(p,z.poly));return z?z.nombre:(dentro(p,PER)?'':'Fuera del lindero')};
+function trilat(A,B,d1,d2,lado,t){
+  if(!A||!B)return {e:'Falta ubicar una de las referencias.'};
+  if(!(d1>=0)||!(d2>=0))return {e:'Faltan las distancias.'};
+  const dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy);
+  if(L<0.05)return {e:'Las dos referencias están en el mismo sitio.'};
+  const gap=Math.max(L-(d1+d2),Math.abs(d1-d2)-L);
+  if(gap>0.3)return {e:'Las medidas no cierran: les faltan o sobran '+nf(gap)+' m. Revísalas.'};
+  const a=(d1*d1-d2*d2+L*L)/(2*L),h=Math.sqrt(Math.max(0,d1*d1-a*a)),ux=dx/L,uy=dy/L,bx=A.x+a*ux,by=A.y+a*uy;
+  const c={izq:{x:bx-uy*h,y:by+ux*h},der:{x:bx+uy*h,y:by-ux*h}};
+  let l=lado;
+  if(l!=='izq'&&l!=='der'){
+    if(t)l=dist(c.izq,t)<=dist(c.der,t)?'izq':'der';
+    else{const i=dentro(c.izq,PER),d=dentro(c.der,PER);l=i&&!d?'izq':'der'}
+  }
+  const p=c[l],av=[];
+  if(gap>0)av.push('Las medidas casi no cierran ('+nf(gap)+' m); el punto quedó sobre la línea entre las referencias.');
+  let ang=null;
+  if(d1>0&&d2>0){const cs=(d1*d1+d2*d2-L*L)/(2*d1*d2);ang=Math.acos(Math.max(-1,Math.min(1,cs)))*180/Math.PI;
+    if(ang<30||ang>150)av.push('Ángulo malo ('+Math.round(ang)+'°): el punto queda casi en línea con las dos referencias y un error pequeño en la cinta lo mueve mucho. Mejor mide desde otras dos.')}
+  if(Math.max(d1,d2)>30)av.push('Una distancia pasa de 30 m: revisa la suma de los dos tramos.');
+  if(t&&dist(p,t)>8)av.push('Quedó a '+nf(dist(p,t),1)+' m de donde tocaste. Revisa las medidas, las referencias o el lado.');
+  if(!dentro(p,PER))av.push('Quedó fuera del lindero.');
+  return {p,alt:c[l==='izq'?'der':'izq'],lado:l,av,ang,h};
+}
+function legacy(p){/* registros de prueba de la v2: madrina + punto de cerca */
+  const M=FIX[p.mad],H=FIX[p.hacia];if(!M||!H)return {e:'Referencia antigua no válida.'};
+  const L=dist(M,H),ux=(H.x-M.x)/L,uy=(H.y-M.y)/L,Q={x:M.x+p.s*ux,y:M.y+p.s*uy};
+  const r=trilat(M,Q,p.d1,p.d2,null,p.tx!=null?{x:p.tx,y:p.ty}:null);if(r.p)r.av.unshift('Medido con el método anterior (punto de cerca).');return r;
+}
+function perp(A,B,s,h,lado,t){
+  if(!A||!B)return {e:'Falta ubicar una de las referencias.'};
+  if(!(s>=0)||!(h>=0))return {e:'Faltan las distancias.'};
+  const dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy);
+  if(L<0.05)return {e:'Las dos referencias están en el mismo sitio.'};
+  const ux=dx/L,uy=dy/L,bx=A.x+s*ux,by=A.y+s*uy;
+  const c={izq:{x:bx-uy*h,y:by+ux*h},der:{x:bx+uy*h,y:by-ux*h}};
+  let l=lado;
+  if(l!=='izq'&&l!=='der'){
+    if(t)l=dist(c.izq,t)<=dist(c.der,t)?'izq':'der';
+    else{const i=dentro(c.izq,PER),d=dentro(c.der,PER);l=i&&!d?'izq':'der'}
+  }
+  const p=c[l],av=[];
+  if(s>L+0.5)av.push('La distancia sobre la línea pasa '+nf(s-L,1)+' m más allá de la referencia 2.');
+  if(h>6)av.push('La distancia en ángulo recto pasa de 6 m: un ángulo mal tomado mueve el punto. Mejor usa el triángulo.');
+  if(s>30)av.push('La distancia sobre la línea pasa de 30 m: revisa la suma de los dos tramos.');
+  if(t&&dist(p,t)>8)av.push('Quedó a '+nf(dist(p,t),1)+' m de donde tocaste. Revisa las medidas, las referencias o el lado.');
+  if(!dentro(p,PER))av.push('Quedó fuera del lindero.');
+  return {p,alt:c[l==='izq'?'der':'izq'],lado:l,av,base:{x:bx,y:by}};
+}
+const medir=(m,A,B,d1,d2,lado,t)=>m==='perp'?perp(A,B,d1,d2,lado,t):trilat(A,B,d1,d2,lado,t);
+const ladosUsables=()=>LADOS.filter(l=>st.lados[l.k]>0).map(l=>({...l,d:st.lados[l.k],dif:st.lados[l.k]-(l.of||l.plan)})).filter(l=>Math.abs(l.dif)<=3);
+function ajustar(){ajustar0();porton()}
+/* el poste del portón queda sobre la cerca MAD-05 → MAD-04, a la distancia medida */
+function porton(){const m=porMed();if(!(m>0))return;const A=FIX['MAD-05'],B=FIX['MAD-04'],{ux,uy}=marco(A,B);FIX['POR-01'].x=A.x+m*ux;FIX['POR-01'].y=A.y+m*uy}
+function ajustar0(){
+  for(const k in FIX){FIX[k].x=PLAN[k].x;FIX[k].y=PLAN[k].y}
+  AJ=null;
+  const obs=ladosUsables();
+  if(st.ajuste===false||!obs.length)return;
+  /* mínimos cuadrados: los lados medidos pesan mucho (±3 cm) y el plano poco (±1 m); MAD-01 es el origen */
+  const U=MADS.filter(k=>k!=='MAD-01'),ix={};U.forEach((k,i)=>ix[k]=i);
+  const P={};MADS.forEach(k=>P[k]={x:PLAN[k].x,y:PLAN[k].y});
+  const n=U.length*2,wd=1/(0.03*0.03),wp=1;
+  for(let it=0;it<30;it++){
+    const N=Array.from({length:n},()=>new Array(n).fill(0)),g=new Array(n).fill(0);
+    const add=(J,r,w)=>{for(const [i,vi] of J){g[i]+=w*vi*r;for(const [j,vj] of J)N[i][j]+=w*vi*vj}};
+    obs.forEach(o=>{const A=P[o.a],B=P[o.b],L=Math.max(1e-9,dist(A,B)),ux=(B.x-A.x)/L,uy=(B.y-A.y)/L,J=[];
+      if(o.a in ix)J.push([2*ix[o.a],-ux],[2*ix[o.a]+1,-uy]);if(o.b in ix)J.push([2*ix[o.b],ux],[2*ix[o.b]+1,uy]);add(J,L-o.d,wd)});
+    U.forEach(k=>{const i=ix[k];add([[2*i,1]],P[k].x-PLAN[k].x,wp);add([[2*i+1,1]],P[k].y-PLAN[k].y,wp)});
+    const dx=resolver(N,g.map(v=>-v));if(!dx)return;
+    let mx=0;U.forEach(k=>{const i=ix[k];P[k].x+=dx[2*i];P[k].y+=dx[2*i+1];mx=Math.max(mx,Math.abs(dx[2*i]),Math.abs(dx[2*i+1]))});
+    if(mx<1e-7)break;
+  }
+  MADS.forEach(k=>{FIX[k].x=P[k].x;FIX[k].y=P[k].y});
+  ORDR.forEach(c=>{const r=REGLA[c];if(!FIX[c])return;let q;
+    if(r.x)q=cruce(FIX[r.x[0]],FIX[r.x[1]],FIX[r.x[2]],FIX[r.x[3]]);
+    else{const A=FIX[r.f],B=FIX[r.h],{L,ux,uy}=marco(A,B),a=r.m?r.t*L:r.a;q={x:A.x+a*ux-r.b*uy,y:A.y+a*uy+r.b*ux}}
+    if(q){FIX[c].x=q.x;FIX[c].y=q.y}});
+  AJ={mov:MADS.map(k=>({k,d:dist(FIX[k],PLAN[k])})),res:obs.map(o=>({...o,r:dist(FIX[o.a],FIX[o.b])-o.d}))};
+}
+const lpor=()=>dist(PLAN['POR-01'],PLAN['MAD-05']),estLim=c=>c==='POR-01'?1:0.3;
+function estacaEst(c){const e=(st.estacas||{})[c];if(!ESTC.includes(c)||!e||!e.on)return {on:false};
+  if(c==='POR-01'){const esp=lpor();if(e.comp>0){const df=e.comp-esp;return {on:true,esp,df,ok:Math.abs(df)<=1,por:true}}return {on:true,esp,ok:true,sin:true,por:true}}
+  const esp=dist(FIX[c],FIX[COMP[c]]);
+  if(e.comp>0){const df=e.comp-esp;return {on:true,esp,df,ok:Math.abs(df)<=0.3}}return {on:true,esp,ok:true,sin:true}}
+const estacaOk=c=>estacaEst(c).ok===true;
+/* largo medido del portón (0 si no hay) */
+const porMed=()=>{const s=estacaEst('POR-01');return s.on&&s.ok&&!s.sin?s.esp+s.df:0};
+function estTxt(c,s){if(!s.on)return '';
+  if(c==='POR-01')return s.ok?(s.sin?'<span class="ok">Referencia (con los '+nf(s.esp)+' m del plano)</span>':'<span class="ok">Referencia ✓ · portón de '+nf(s.esp+s.df)+' m</span>'):'<span class="err">Revisa: el plano dice '+nf(s.esp)+' m</span>';
+  return s.ok?(s.sin?'<span class="ok">Referencia (sin comprobar)</span>':'<span class="ok">Referencia ✓</span>'):'<span class="err">No cuadra: no se usa</span>'}
+/* hilera: plantas en línea recta calculadas desde una o dos plantas medidas */
+function hilera(h,res){
+  if(!h||!h.a)return {e:'Elige la primera planta.'};
+  const A=res(h.a);if(!A)return {e:'Falta ubicar '+h.a+'.'};
+  const n=Math.round(h.n);if(!(n>=2))return {e:'Faltan las plantas en total.'};
+  const pts=[],av=[];let paso;
+  if(h.modo==='entre'){
+    if(!h.b)return {e:'Elige la última planta.'};
+    const B=res(h.b);if(!B)return {e:'Falta ubicar '+h.b+'.'};
+    if(n<3)return {e:'Con la primera y la última, la hilera tiene 3 plantas o más.'};
+    const L=dist(A,B);if(L<0.1)return {e:'La primera y la última están en el mismo sitio.'};
+    paso=L/(n-1);for(let i=0;i<n;i++)pts.push({x:A.x+(B.x-A.x)*i/(n-1),y:A.y+(B.y-A.y)*i/(n-1)});
+    if(paso<0.3)av.push('Quedan a '+nf(paso)+' m una de otra: revisa cuántas son.');
+  }else{
+    const [la,lb]=(h.linea||'').split('|'),P=FIX[la],Q=FIX[lb];if(!P||!Q)return {e:'Elige la cerca.'};
+    if(!(h.paso>0))return {e:'Falta la distancia entre plantas.'};
+    const s=h.hacia===la?-1:1,L=dist(P,Q),ux=(Q.x-P.x)/L*s,uy=(Q.y-P.y)/L*s;paso=h.paso;
+    for(let i=0;i<n;i++)pts.push({x:A.x+ux*paso*i,y:A.y+uy*paso*i});
+    const largo=paso*(n-1);
+    if(largo>3)av.push('Con una sola planta medida, el error se acumula: la última queda a '+nf(largo,1)+' m de la primera y 1° de desvío la corre '+nf(largo*Math.tan(Math.PI/180)*100,0)+' cm. Si puedes, mide también la última y usa «Entre la primera y la última».');
+  }
+  if(pts.some(q=>!dentro(q,PER)))av.push('Parte de la hilera queda fuera del lindero.');
+  return {p:pts[Math.floor((n-1)/2)],pts,paso,av,largo:dist(pts[0],pts[n-1])};
+}
+function calcular(){
+  ajustar();
+  const pos={},info={},by={};
+  for(const k in FIX)if(FIX[k].tipo!=='vecino')pos[k]={x:FIX[k].x,y:FIX[k].y};
+  vivos().forEach(p=>by[p.codigo]=p);
+  const vis={};
+  const nivDe=k=>MADS.includes(k)?0:FIX[k]?nivE(k):(info[k]&&info[k].niv)||1;
+  function res(c){
+    if(pos[c])return pos[c];
+    const p=by[c];if(!p||vis[c])return null;
+    vis[c]=1;
+    const t=p.tx!=null?{x:p.tx,y:p.ty}:null;
+    let r;
+    if(p.tipo==='hilera'&&p.hil){r=hilera(p.hil,res);r.medida=!r.e;if(!r.e)r.niv=1+Math.max(nivDe(p.hil.a),p.hil.modo==='entre'?nivDe(p.hil.b):0)}
+    else if(p.r1&&p.r2&&p.d1!=null&&p.d2!=null){r=medir(p.metodo||'tri',res(p.r1),res(p.r2),p.d1,p.d2,p.lado,t);r.medida=!r.e;if(!r.e)r.niv=1+Math.max(nivDe(p.r1),nivDe(p.r2))}
+    else if(p.mad&&p.s>0){r=legacy(p);r.medida=!r.e;r.niv=1}
+    else if(t)r={p:t,av:[],medida:false};
+    else r={e:'Sin ubicación.'};
+    if(r.e&&t)r={p:t,av:['No se pudo calcular: '+r.e+' Se muestra donde tocaste.'],medida:false,fallo:true};
+    info[c]=r;if(r.p&&p.tipo!=='hilera')pos[c]=r.p;
+    return r.p||null;
+  }
+  Object.keys(by).forEach(res);
+  return {pos,info};
+}
+const depende=(c,obj,by,seen={})=>{const p=by[c];if(!p||seen[c])return false;seen[c]=1;if(p.r1===obj||p.r2===obj)return true;return [p.r1,p.r2].some(r=>r&&depende(r,obj,by,seen))};
+function referencias(excl){
+  const by={};vivos().forEach(p=>by[p.codigo]=p);
+  const r=MADS.map(k=>({c:k,x:FIX[k].x,y:FIX[k].y,mad:true,niv:0}));
+  ESTC.forEach(c=>{if(estacaOk(c))r.push({c,x:FIX[c].x,y:FIX[c].y,est:true,niv:nivE(c)})});
+  vivos().forEach(p=>{if(p.tipo==='hilera')return;const i=C.info[p.codigo];if(!i||!i.medida||p.codigo===excl)return;if(excl&&depende(p.codigo,excl,by))return;r.push({c:p.codigo,x:i.p.x,y:i.p.y,niv:i.niv||1})});
+  return r;
+}
+/* polígono de la casa: esquinas medidas y, si faltan, las del bosquejo */
+const CASAS=(G.aprox&&G.aprox.casa&&G.aprox.casa.esquinas)||[],codAct=()=>((($('codigo')||{}).value)||'').trim().toUpperCase();
+function casaPoly(){const ca=G.aprox&&G.aprox.casa;if(!ca)return null;const ap=ca.poligono.map(([x,y])=>({x,y})),m=[];
+  (ca.esquinas||[]).forEach((c,i)=>{const f=C.info&&C.info[c];if(f&&f.medida&&f.p)m.push([i,f.p])});
+  /* el bosquejo se corre con lo que ya se midió, y las esquinas medidas quedan donde se midieron */
+  let dx=0,dy=0;m.forEach(([i,p])=>{dx+=p.x-ap[i].x;dy+=p.y-ap[i].y});if(m.length){dx/=m.length;dy/=m.length}
+  const pa=ap.map(p=>({x:p.x+dx,y:p.y+dy}));m.forEach(([i,p])=>{pa[i]={x:p.x,y:p.y}});return pa}
+function dentroPoly(q,pl){let c=false;for(let i=0,j=pl.length-1;i<pl.length;j=i++){const a=pl[i],b=pl[j];if((a.y>q.y)!==(b.y>q.y)&&q.x<(b.x-a.x)*(q.y-a.y)/(b.y-a.y)+a.x)c=!c}return c}
+function cortan(p1,p2,q1,q2){const o=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);return o(p1,p2,q1)*o(p1,p2,q2)<0&&o(q1,q2,p1)*o(q1,q2,p2)<0}
+/* ¿la cinta de a a b pasa por dentro de la casa? (se encoge 40 cm para permitir tenderla pegada a una pared) */
+function cruzaCasa(a,b,ca,cb){const i=CASAS.indexOf(ca),j=CASAS.indexOf(cb);
+  if(i>=0&&j>=0&&i!==j)return Math.abs(i-j)===2;/* de esquina a esquina: vecinas = a lo largo de la pared; opuestas = por dentro */
+  const pl=casaPoly();if(!pl||!a||!b)return false;
+  if(i>=0)a=pl[i];if(j>=0)b=pl[j];/* una esquina de la casa se toma justo en su vértice */
+  const cx=pl.reduce((s,p)=>s+p.x,0)/pl.length,cy=pl.reduce((s,p)=>s+p.y,0)/pl.length;
+  const ch=pl.map(p=>{const r=Math.hypot(p.x-cx,p.y-cy),f=r>0.5?(r-0.4)/r:0;return {x:cx+(p.x-cx)*f,y:cy+(p.y-cy)*f}});
+  if(dentroPoly(a,ch)||dentroPoly(b,ch))return false;/* algo dentro de la casa: no aplica */
+  for(let i=0;i<ch.length;i++)if(cortan(a,b,ch[i],ch[(i+1)%ch.length]))return true;
+  return dentroPoly({x:(a.x+b.x)/2,y:(a.y+b.y)/2},ch)}
+function sugerir(t,excl){const tc=codAct();
+  const R=referencias(excl);let best=null;
+  for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){
+    const A=R[i],B=R[j],da=dist(A,t),dbb=dist(B,t);if(da<0.5||dbb<0.5)continue;
+    const L=dist(A,B),cs=(da*da+dbb*dbb-L*L)/(2*da*dbb),ang=Math.acos(Math.max(-1,Math.min(1,cs)))*180/Math.PI;
+    let cost=Math.abs(90-ang)/60+(da+dbb)/40+.15*(A.niv||0)+.15*(B.niv||0);
+    if(da>30||dbb>30)cost+=10+Math.max(da,dbb)-30;
+    if(ang<30||ang>150)cost+=3;
+    const casa=cruzaCasa(A,t,A.c,tc)||cruzaCasa(B,t,B.c,tc);if(casa)cost+=6;
+    if(!best||cost<best.cost)best={a:A.c,b:B.c,da,db:dbb,ang,cost,casa};
+  }
+  return best;
+}
+
+function sugerirPerp(t){
+  let best=null;
+  CERCAS.forEach(([a,b])=>{const A=FIX[a],B=FIX[b],L=dist(A,B),ux=(B.x-A.x)/L,uy=(B.y-A.y)/L;
+    const s=(t.x-A.x)*ux+(t.y-A.y)*uy;if(s<-0.5||s>L+0.5)return;
+    const h=Math.abs(-(t.x-A.x)*uy+(t.y-A.y)*ux),de=s<=L/2;
+    const c={a:de?a:b,b:de?b:a,s:Math.max(0,de?s:L-s),h,casa:cruzaCasa({x:A.x+s*ux,y:A.y+s*uy},t,null,codAct())};if(c.casa)return;if(!best||h<best.h)best=c});
+  return best;
+}
+function recomendar(t,excl){
+  const tri=sugerir(t,excl),pe=sugerirPerp(t);
+  const triMalo=!tri||tri.ang<35||tri.ang>145||Math.max(tri.da,tri.db)>30||tri.casa;
+  return {tri,pe,rec:pe&&pe.h<=5&&triMalo?'perp':'tri'};
+}
+
+/* ---------- dibujo del plano ---------- */
+const BB=(()=>{let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;PER.forEach(p=>{x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)});return {x0:x0-7,x1:x1+7,y0:y0-8,y1:y1+7}})();
+const CEN=(()=>{let x=0,y=0;PER.forEach(p=>{x+=p.x;y+=p.y});return {x:x/PER.length,y:y/PER.length}})();
+const ZCOL={'ZA':'#3f8f4f','ZH':'#c98a1a','ZPZ':'#2f7fb5','ZP-01':'#7aa83a','ZP-02':'#9bbf4e','ZP-03':'#7aa83a','ZP-04':'#9bbf4e'};
+const COLT={madrina:'#1f6b3a',imaginario:'var(--pri)',porton:'#b4540f'};
+function lotes(){const L={};vivos().forEach(p=>{if(p.tipo!=='lote'||!p.lote)return;const i=C.info[p.codigo];if(!i||!i.p)return;(L[p.lote]=L[p.lote]||[]).push(p)});
+  for(const k in L)L[k].sort((a,b)=>cmpC(a.codigo,b.codigo));return L}
+function casaMedida(){const cs=['CAS-01','CAS-02','CAS-03','CAS-04'].map(c=>vivos().find(p=>p.codigo===c)).filter(p=>p&&C.info[p.codigo]&&C.info[p.codigo].medida);return cs.length>=3?cs.map(p=>C.info[p.codigo].p):null}
+function dibujar(svg,modo){
+  const ver=modo==='V',cap=ver?capas:{lineas:true,zonas:true,cotas:false,plantas:true,nombres:true,bosquejo:true};
+  const W=svg.parentElement.clientWidth||340,vw=BB.x1-BB.x0,vh=BB.y1-BB.y0,z=zoom[modo];
+  const pxW=W*z,k=pxW/vw,chico=k<7.5;svg.setAttribute('width',Math.round(pxW));svg.setAttribute('height',Math.round(vh*k));
+  const lado=p=>p.x>CEN.x+8?{a:'end',dx:-7}:{a:'start',dx:7};
+  /* PRI-04 queda entre MAD-01 y MAD-02: su nombre va debajo del punto para no tapar el de MAD-01 */
+  const LBL={'PRI-04':{a:'middle',dx:0,dy:17}};
+  svg.setAttribute('viewBox',`${BB.x0} ${-BB.y1} ${vw} ${vh}`);
+  const X=p=>p.x.toFixed(2),Y=p=>(-p.y).toFixed(2),px=v=>(v/k).toFixed(3),poly=a=>a.map(p=>X(p)+','+Y(p)).join(' ');
+  const T=(p,t,o={})=>`<text x="${(p.x+(o.dx||0)/k).toFixed(2)}" y="${(-p.y+(o.dy||0)/k).toFixed(2)}" font-size="${px(o.fs||12)}" font-weight="${o.fw||600}" fill="${o.col||'currentColor'}" text-anchor="${o.a||'start'}"${o.rot!=null?` transform="rotate(${o.rot.toFixed(1)} ${X(p)} ${Y(p)})"`:''} paint-order="stroke" stroke="var(--card)" stroke-width="${px(3)}" stroke-linejoin="round">${esc(t)}</text>`;
+  let g=`<rect x="${BB.x0}" y="${-BB.y1}" width="${vw}" height="${vh}" fill="var(--card)"/>`;
+  g+=`<polygon points="${poly(PER)}" fill="var(--land)"/>`;
+  if(cap.zonas)ZON.forEach(zn=>g+=`<polygon points="${poly(zn.poly)}" fill="${ZCOL[zn.id]||'#888'}" fill-opacity="${ver?.16:.1}"/>`);
+  for(let x=Math.ceil(BB.x0/5)*5;x<=BB.x1;x+=5)g+=`<line x1="${x}" y1="${-BB.y1}" x2="${x}" y2="${-BB.y0}" stroke="currentColor" stroke-opacity=".07" stroke-width="${px(1)}"/>`;
+  for(let y=Math.ceil(BB.y0/5)*5;y<=BB.y1;y+=5)g+=`<line x1="${BB.x0}" y1="${-y}" x2="${BB.x1}" y2="${-y}" stroke="currentColor" stroke-opacity=".07" stroke-width="${px(1)}"/>`;
+  /* líneas */
+  LIN.forEach(l=>{const A=FIX[l.de],B=FIX[l.a];
+    if(l.tipo==='lindero')g+=`<line x1="${X(A)}" y1="${Y(A)}" x2="${X(B)}" y2="${Y(B)}" stroke="#1f6b3a" stroke-width="${px(3)}" stroke-linecap="round"/>`;
+    else if(l.tipo==='porton')g+=`<line x1="${X(A)}" y1="${Y(A)}" x2="${X(B)}" y2="${Y(B)}" stroke="#b4540f" stroke-width="${px(7)}" stroke-linecap="round"/>`;
+    else if(!cap.lineas)return;
+    else if(l.tipo==='division')g+=`<line x1="${X(A)}" y1="${Y(A)}" x2="${X(B)}" y2="${Y(B)}" stroke="var(--pri)" stroke-width="${px(2)}" stroke-dasharray="${px(8)} ${px(5)}"/>`;
+    else if(l.tipo==='lote')g+=`<line x1="${X(A)}" y1="${Y(A)}" x2="${X(B)}" y2="${Y(B)}" stroke="currentColor" stroke-opacity=".55" stroke-width="${px(1.5)}" stroke-dasharray="${px(3)} ${px(4)}"/>`;
+    else if(l.tipo==='vecino'&&ver)g+=`<line x1="${X(A)}" y1="${Y(A)}" x2="${X(B)}" y2="${Y(B)}" stroke="currentColor" stroke-opacity=".3" stroke-width="${px(1.2)}" stroke-dasharray="${px(2)} ${px(3)}"/>`;
+  });
+  if(ver&&cap.nombres&&G.etiquetaOeste)g+=T({x:BB.x0+1,y:FIX['MAD-06'].y+9},G.etiquetaOeste,{fs:12,col:'currentColor',fw:500});
+  /* zonas: nombres */
+  if(cap.zonas&&ver)ZON.forEach(zn=>{const c=zn.poly.reduce((s,p)=>({x:s.x+p.x/zn.poly.length,y:s.y+p.y/zn.poly.length}),{x:0,y:0});
+    g+=T(c,zn.nombre,{fs:chico?11:14,fw:800,a:'middle',col:ZCOL[zn.id]});if(!chico)g+=T(c,nf(zn.area,0)+' m²',{fs:12,fw:500,a:'middle',dy:15,col:ZCOL[zn.id]})});
+  /* bosquejo */
+  const medidos={};vivos().forEach(p=>{const i=C.info[p.codigo];if(i&&i.medida)medidos[p.codigo]=1});
+  const LT=lotes(),casaM=casaMedida();
+  if(cap.bosquejo){
+    if(!casaM)g+=`<polygon points="${poly(G.aprox.casa.poligono.map(([x,y])=>({x,y})))}" fill="currentColor" fill-opacity=".14" stroke="currentColor" stroke-opacity=".45" stroke-width="${px(1)}" stroke-dasharray="${px(4)} ${px(3)}"/>`;
+    if(!LT['YUC-L1'])g+=`<polygon points="${poly(G.aprox.yucal.poligono.map(([x,y])=>({x,y})))}" fill="none" stroke="currentColor" stroke-opacity=".4" stroke-width="${px(1)}" stroke-dasharray="${px(4)} ${px(3)}"/>`;
+    G.aprox.puntos.forEach(p=>{if(medidos[p.codigo])return;g+=`<circle cx="${X(p)}" cy="${Y(p)}" r="${px(5)}" fill="currentColor" fill-opacity=".28"/>`;if(cap.nombres&&!chico)g+=T(p,p.codigo+' ≈',{...lado(p),dy:4,fs:11,fw:500,col:'var(--mut)'})});
+    if(!casaM&&cap.nombres&&!chico){const c=G.aprox.casa.poligono.reduce((s,[x,y])=>({x:s.x+x/4,y:s.y+y/4}),{x:0,y:0});g+=T(c,'Casa ≈',{a:'middle',fs:12,col:'var(--mut)'})}
+  }
+  if(cap.plantas){
+    if(casaM)g+=`<polygon points="${poly(casaM)}" fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-width="${px(1.5)}"/>`;
+    for(const k in LT){const v=LT[k];if(v.length>=3)g+=`<polygon points="${poly(v.map(p=>C.info[p.codigo].p))}" fill="#7aa83a" fill-opacity=".3" stroke="#4f7a22" stroke-width="${px(1.5)}"/>`}
+  }
+  /* cotas */
+  if(cap.cotas)LIN.forEach(l=>{if(l.tipo==='vecino')return;if(l.tipo!=='lindero'&&l.tipo!=='porton'&&(!cap.lineas||chico))return;
+    const A=FIX[l.de],B=FIX[l.a],L=dist(A,B);let nx=-(B.y-A.y)/L,ny=(B.x-A.x)/L;
+    const fp=Object.values(FIX).filter(q=>q.tipo!=='vecino'),tt=[.5,.32,.68,.2,.8].find(t=>{const q={x:A.x+(B.x-A.x)*t,y:A.y+(B.y-A.y)*t};return fp.every(f=>dist(f,q)>3.5||f===A||f===B)})??.5;
+    const m={x:A.x+(B.x-A.x)*tt,y:A.y+(B.y-A.y)*tt};
+    if(l.tipo==='lindero'||l.tipo==='porton'){if(nx*(m.x-CEN.x)+ny*(m.y-CEN.y)<0){nx=-nx;ny=-ny}}
+    const off=(l.tipo==='lindero'?24:l.tipo==='porton'?18:11)/k,pp={x:m.x+nx*off,y:m.y+ny*off};
+    let rot=-Math.atan2(B.y-A.y,B.x-A.x)*180/Math.PI;if(rot>90)rot-=180;if(rot<-90)rot+=180;
+    const med=l.tipo==='porton'?porMed():st.lados[l.de+'|'+l.a]||st.lados[l.a+'|'+l.de];
+    const txt=l.tipo==='porton'&&med>0?nf(med)+' m':(l.oficial?nf(l.oficial):'≈ '+nf(l.largo))+' m'+(med>0?' · medido '+nf(med):'');
+    g+=T(pp,txt,{fs:chico?10:l.tipo==='lindero'?12:11,fw:l.tipo==='lindero'?700:500,a:'middle',rot,dy:4,col:l.tipo==='division'?'var(--pri)':l.tipo==='porton'?'#b4540f':med>0&&Math.abs(med-(l.oficial||l.largo))>0.5?'var(--warn)':'currentColor'});
+  });
+  /* puntos fijos */
+  for(const c in FIX){const p=FIX[c];if(p.tipo==='vecino')continue;
+    if(p.tipo==='porton'){g+=`<circle cx="${X(p)}" cy="${Y(p)}" r="${px(4)}" fill="${estacaOk(c)?'#b4540f':'var(--card)'}" stroke="#b4540f" stroke-width="${px(2)}"/>`;
+      if(cap.nombres&&!chico)g+=T(p,c,{a:'middle',dy:16,fs:11,fw:800,col:'#b4540f'});continue}
+    if(p.tipo==='madrina')g+=`<rect x="${(p.x-5/k).toFixed(2)}" y="${(-p.y-5/k).toFixed(2)}" width="${px(10)}" height="${px(10)}" fill="#1f6b3a" stroke="#fff" stroke-width="${px(1.5)}"/>`;
+    else if(c.startsWith('DIV'))g+=`<rect x="${(p.x-4/k).toFixed(2)}" y="${(-p.y-4/k).toFixed(2)}" width="${px(8)}" height="${px(8)}" fill="${estacaOk(c)?'#1f6b3a':'var(--card)'}" stroke="${estacaEst(c).on&&!estacaOk(c)?'var(--err)':'#1f6b3a'}" stroke-width="${px(2)}"/>`;
+    else g+=`<circle cx="${X(p)}" cy="${Y(p)}" r="${px(4.5)}" fill="${estacaOk(c)?'var(--pri)':'var(--card)'}" stroke="${estacaEst(c).on&&!estacaOk(c)?'var(--err)':'var(--pri)'}" stroke-width="${px(2)}"/>`;
+    if(cap.nombres)g+=T(p,c,{...lado(p),dy:-6,fs:chico?10:12,fw:800,col:p.tipo==='madrina'?'var(--g2)':'var(--pri)',...(LBL[c]||{})});
+  }
+  /* registros */
+  if(cap.plantas)vivos().sort((a,b)=>cmpC(a.codigo,b.codigo)).forEach(p=>{const i=C.info[p.codigo];if(!i||!i.p)return;const sel=p.id===editId;
+    if(p.tipo==='hilera'){if(!i.pts)return;const a=i.pts[0],b=i.pts[i.pts.length-1],ext=p.hil&&p.hil.modo==='entre'?2:1;
+      g+=`<line x1="${X(a)}" y1="${Y(a)}" x2="${X(b)}" y2="${Y(b)}" stroke="#d9480f" stroke-opacity=".65" stroke-width="${px(sel?3:2)}" stroke-dasharray="${px(4)} ${px(3)}"/>`;
+      i.pts.forEach((q,j)=>{if(j===0||(ext===2&&j===i.pts.length-1))return;g+=`<circle cx="${X(q)}" cy="${Y(q)}" r="${px(3.4)}" fill="#d9480f" stroke="#fff" stroke-width="${px(1)}"/>`});
+      if(cap.nombres)g+=T(i.p,p.codigo,{...lado(i.p),dy:-8,fs:chico?10:11,fw:700,col:'#d9480f'});return}
+    const col=p.tipo==='ref'?'#5b4a3a':'#d9480f',r=sel?7:5.5;
+    g+=i.medida?`<circle cx="${X(i.p)}" cy="${Y(i.p)}" r="${px(r)}" fill="${col}" stroke="#fff" stroke-width="${px(1.5)}"/>`:`<circle cx="${X(i.p)}" cy="${Y(i.p)}" r="${px(r)}" fill="var(--card)" stroke="${col}" stroke-width="${px(2.5)}"/>`;
+    if(cap.nombres)g+=T(i.p,p.codigo,{...lado(i.p),dy:4,fs:chico?10:11,fw:700,col})});
+  /* vista previa de la medición */
+  if(!ver&&metodo==='hil'){const h=hilForm(),r=hilera(h,c=>C.pos[c]||null);
+    [h.a,h.b].forEach(c=>{const A=c&&C.pos[c];if(A)g+=`<circle cx="${X(A)}" cy="${Y(A)}" r="${px(9)}" fill="none" stroke="#d9480f" stroke-width="${px(2)}"/>`});
+    if(!r.e){const a=r.pts[0],b=r.pts[r.pts.length-1];g+=`<line x1="${X(a)}" y1="${Y(a)}" x2="${X(b)}" y2="${Y(b)}" stroke="#d9480f" stroke-width="${px(1.5)}" stroke-dasharray="${px(4)} ${px(3)}"/>`;r.pts.forEach(q=>g+=`<circle cx="${X(q)}" cy="${Y(q)}" r="${px(4.2)}" fill="#d9480f" fill-opacity=".75" stroke="#fff" stroke-width="${px(1)}"/>`)}
+  }
+  if(!ver&&elige)objetivos('M',true).forEach(o=>g+=`<circle cx="${X(o.p)}" cy="${Y(o.p)}" r="${px(13)}" fill="none" stroke="#d9480f" stroke-width="${px(1.5)}" stroke-dasharray="${px(3)} ${px(3)}"/>`);
+  if(!ver&&metodo!=='hil'){
+    const pv=previaCalc();
+    if(pv&&pv.r.p){const A=pv.A,B=pv.B,P=pv.r.p;
+      if(pv.r.base)g+=`<line x1="${X(A)}" y1="${Y(A)}" x2="${X(pv.r.base)}" y2="${Y(pv.r.base)}" stroke="#d9480f" stroke-width="${px(2.5)}"/><line x1="${X(pv.r.base)}" y1="${Y(pv.r.base)}" x2="${X(P)}" y2="${Y(P)}" stroke="#d9480f" stroke-width="${px(1.5)}" stroke-dasharray="${px(3)} ${px(2)}"/>`;
+      else g+=`<line x1="${X(A)}" y1="${Y(A)}" x2="${X(P)}" y2="${Y(P)}" stroke="#d9480f" stroke-width="${px(1.5)}"/><line x1="${X(B)}" y1="${Y(B)}" x2="${X(P)}" y2="${Y(P)}" stroke="#d9480f" stroke-width="${px(1.5)}"/>`;
+      g+=`<circle cx="${X(pv.r.alt)}" cy="${Y(pv.r.alt)}" r="${px(4)}" fill="none" stroke="#d9480f" stroke-opacity=".5" stroke-dasharray="${px(2)} ${px(2)}"/><circle cx="${X(P)}" cy="${Y(P)}" r="${px(7)}" fill="#d9480f" fill-opacity=".75" stroke="#fff" stroke-width="${px(1.5)}"/>`;
+    }else if(pv&&pv.A&&pv.B){[pv.A,pv.B].forEach(A=>g+=`<circle cx="${X(A)}" cy="${Y(A)}" r="${px(9)}" fill="none" stroke="#d9480f" stroke-width="${px(2)}"/>`)}
+  }
+  if(!ver){
+    if(tent)g+=`<g stroke="#d9480f" stroke-width="${px(2)}"><line x1="${(tent.x-12/k).toFixed(2)}" y1="${Y(tent)}" x2="${(tent.x+12/k).toFixed(2)}" y2="${Y(tent)}"/><line x1="${X(tent)}" y1="${(-tent.y-12/k).toFixed(2)}" x2="${X(tent)}" y2="${(-tent.y+12/k).toFixed(2)}"/></g><circle cx="${X(tent)}" cy="${Y(tent)}" r="${px(9)}" fill="none" stroke="#d9480f" stroke-width="${px(1.5)}"/>`;
+  }
+  /* norte y escala */
+  const ne={x:BB.x0+18/k,y:BB.y1-14/k};
+  g+=`<path d="M${X(ne)} ${Y(ne)} l${px(-7)} ${px(18)} l${px(7)} ${px(-5)} l${px(7)} ${px(5)}z" fill="currentColor"/>`+T({x:ne.x,y:ne.y-30/k},'N',{a:'middle',fs:13,fw:800});
+  const sc={x:BB.x1-10/k-10,y:BB.y0+12/k};
+  g+=`<line x1="${X(sc)}" y1="${Y(sc)}" x2="${(sc.x+10).toFixed(2)}" y2="${Y(sc)}" stroke="currentColor" stroke-width="${px(3)}"/>`+T({x:sc.x+5,y:sc.y},'10 m',{a:'middle',dy:-6,fs:12});
+  g+='<g class="iman"></g>';
+  svg.innerHTML=g;svg._k=k;
+  if(ver&&selV){const o=objetivos('V',false).find(o=>o.tipo===selV.tipo&&o.c===selV.c);resaltar(svg,o||null)}
+}
+/* ---------- imán: el punto se agranda cuando el dedo o el ratón están cerca ---------- */
+function objetivos(modo,soloRef){
+  const L=[],hil=modo==='M'&&metodo==='hil'&&!!elige;
+  if(!hil)for(const c in FIX){const p=FIX[c];if(p.tipo==='vecino')continue;const ref=p.tipo==='madrina'||estacaOk(c);if(soloRef&&!ref)continue;
+    L.push({tipo:'fix',c,p,ref,forma:p.tipo==='madrina'?'mad':p.tipo==='porton'?'por':c.startsWith('DIV')?'div':'pri'})}
+  if(modo==='M'||capas.plantas)vivos().forEach(p=>{const i=C.info[p.codigo];if(!i||!i.p)return;const ref=!!i.medida&&p.tipo!=='hilera';if(soloRef&&!ref)return;if(modo==='M'&&p.tipo==='hilera')return;
+    L.push({tipo:'pt',c:p.id,cod:p.codigo,p:i.p,ref,forma:p.tipo==='hilera'?'hil':'pt'})});
+  if(modo==='V'&&!soloRef&&capas.bosquejo){const med=new Set(vivos().filter(p=>C.info[p.codigo]&&C.info[p.codigo].medida).map(p=>p.codigo));G.aprox.puntos.forEach(p=>{if(!med.has(p.codigo))L.push({tipo:'apx',c:p.codigo,cod:p.codigo+' ≈',p,ref:false,forma:'apx'})})}
+  return L;
+}
+function cercano(svg,e,modo,soloRef){const q=svgPunto(svg,e),k=svg._k||5,R=((e.pointerType||ultTipo)==='mouse'?18:30)/k;let b=null;
+  objetivos(modo,soloRef).forEach(o=>{const d=dist(o.p,q);if(d<R&&(!b||d<b.d))b={...o,d}});return b}
+function resaltar(svg,o){const g=svg.querySelector('.iman');if(!g)return;if(!o){g.innerHTML='';return}
+  const k=svg._k||5,px=v=>(v/k).toFixed(3),p=o.p,X=p.x.toFixed(2),Y=(-p.y).toFixed(2),nom=o.cod||o.c;
+  let s=`<circle cx="${X}" cy="${Y}" r="${px(24)}" fill="#d9480f" fill-opacity=".15" stroke="#d9480f" stroke-width="${px(2)}"/>`;
+  if(o.forma==='mad')s+=`<rect x="${(p.x-11/k).toFixed(2)}" y="${(-p.y-11/k).toFixed(2)}" width="${px(22)}" height="${px(22)}" fill="#1f6b3a" stroke="#fff" stroke-width="${px(3)}"/>`;
+  else if(o.forma==='div')s+=`<rect x="${(p.x-9/k).toFixed(2)}" y="${(-p.y-9/k).toFixed(2)}" width="${px(18)}" height="${px(18)}" fill="${estacaOk(o.c)?'#1f6b3a':'var(--card)'}" stroke="#1f6b3a" stroke-width="${px(3)}"/>`;
+  else if(o.forma==='pri')s+=`<circle cx="${X}" cy="${Y}" r="${px(10)}" fill="${estacaOk(o.c)?'var(--pri)':'var(--card)'}" stroke="var(--pri)" stroke-width="${px(3.5)}"/>`;
+  else if(o.forma==='por')s+=`<circle cx="${X}" cy="${Y}" r="${px(10)}" fill="${estacaOk(o.c)?'#b4540f':'var(--card)'}" stroke="#b4540f" stroke-width="${px(3.5)}"/>`;
+  else if(o.forma==='apx')s+=`<circle cx="${X}" cy="${Y}" r="${px(11)}" fill="currentColor" fill-opacity=".45"/>`;
+  else s+=`<circle cx="${X}" cy="${Y}" r="${px(11)}" fill="#d9480f" stroke="#fff" stroke-width="${px(2.5)}"/>`;
+  const w=nom.length*8.6+18,cx=Math.min(Math.max(p.x,BB.x0+w/2/k),BB.x1-w/2/k),ly=p.y+50/k<BB.y1?p.y+44/k:p.y-44/k;
+  s+=`<rect x="${(cx-w/2/k).toFixed(2)}" y="${(-ly-14/k).toFixed(2)}" width="${px(w)}" height="${px(26)}" rx="${px(7)}" fill="#13221a" fill-opacity=".92"/><text x="${cx.toFixed(2)}" y="${(-ly+5/k).toFixed(2)}" font-size="${px(15)}" font-weight="800" fill="#fff" text-anchor="middle">${esc(nom)}</text>`;
+  g.innerHTML=s;
+}
+function pintarElige(){const t=$('eligeTxt');$('elegirBtn').setAttribute('aria-pressed',elige?'true':'false');if(!elige){t.hidden=true;t.innerHTML='';return}
+  const N={r1:'la referencia 1',r2:'la referencia 2',hA:'la primera planta',hB:'la última planta'};
+  t.innerHTML=`<span>Toca <b>${N[elige]}</b> en el plano. El punto se agranda cuando estás encima.</span><button type="button" class="s" id="eligeNo">Terminar</button>`;t.hidden=false}
+function elegir(o){const c=o.cod||o.c;
+  if(elige==='r1'||elige==='r2'){opcionesRefs();if(![...$(elige).options].some(x=>x.value===c))return aviso(c+' no sirve de referencia para este punto.');
+    $(elige).value=c;refsManual=true;ladoSel=null;elige=elige==='r1'?'r2':null;aplicarSugerencia()}
+  else{opcionesHil();if(![...$(elige).options].some(x=>x.value===c))return aviso(c+' no sirve aquí: elige una planta ya medida.');
+    $(elige).value=c;elige=elige==='hA'&&hModo==='entre'?'hB':null;opcionesHil()}
+  pintarElige();previa();dibujar($('svgM'),'M');aviso(c+' elegido.')}
+function svgPunto(svg,e){const r=svg.getBoundingClientRect(),k=svg._k||1;return {x:BB.x0+(e.clientX-r.left)/k,y:BB.y1-(e.clientY-r.top)/k}}
+
+/* ---------- formulario ---------- */
+const espObj=n=>ESPF.find(e=>e.n===n);
+function especieTxt(){return $('especie').value==='Otra…'?$('otra').value.trim():$('especie').value}
+function prefijo(){const e=espObj($('especie').value);if(e&&e.p)return e.p;const t=$('otra').value.trim();return t?t.normalize('NFD').replace(/[^a-zA-Z]/g,'').slice(0,3).toUpperCase()||'PID':'PID'}
+const usados=()=>new Set(Object.values(st.pts).map(p=>p.codigo));
+function sugerirCodigo(){
+  const u=usados();INV.forEach(r=>u.add(r.c));
+  if(metodo==='hil'){const pre=prefijo()+'-H';let n=1;while(u.has(pre+n))n++;return pre+n}
+  if($('esLote').checked){const base=($('lote').value.trim().toUpperCase()||prefijo()+'-L1')+'-E';let n=1;while(u.has(base+n))n++;return base+n}
+  const pre=prefijo()+'-';let n=1;while(u.has(pre+String(n).padStart(2,'0')))n++;return pre+String(n).padStart(2,'0');
+}
+function tipoForm(){if(metodo==='hil')return 'hilera';const e=espObj($('especie').value);if($('esLote').checked)return 'lote';return e&&e.g==='Referencias'?'ref':'planta'}
+function vista(){
+  const e=espObj($('especie').value),cult=CULT.includes($('especie').value)||$('especie').value==='Otra…';
+  $('otraF').hidden=$('especie').value!=='Otra…';
+  $('loteChk').hidden=!cult||metodo==='hil';if(!cult||metodo==='hil')$('esLote').checked=false;
+  $('cantF').hidden=metodo==='hil';
+  $('loteF').hidden=!$('esLote').checked;
+  $('plantaF').hidden=tipoForm()==='ref';
+  if(!editId&&!$('codigo').dataset.manual)$('codigo').value=sugerirCodigo();
+  pintarInv();
+}
+function pintarInv(){
+  const e=espObj($('especie').value),lote=$('esLote').checked;
+  if(editId||!e||!e.p||metodo==='hil'){$('invF').hidden=true;return}
+  const L=INV.filter(r=>r.c.split('-')[0]===e.p&&esLoteCod(r.c)===lote),u=usados();
+  const otros=INV.filter(r=>r.c.split('-')[0]===e.p&&esLoteCod(r.c)!==lote);
+  if(!L.length){$('invF').hidden=!otros.length;$('invL').innerHTML='';$('invH').textContent=otros.length?(lote?'En el inventario este cultivo no tiene lote: quita la marca de lote para elegir la planta.':'En el inventario está como lote ('+otros.map(r=>r.c).join(', ')+'): marca «Es una esquina de un lote».'):'';return}
+  const cur=(lote?$('lote').value:$('codigo').value).trim().toUpperCase();
+  $('invL').innerHTML=L.map(r=>{const ya=!lote&&u.has(r.c);return `<button type="button" data-inv="${esc(r.c)}" aria-pressed="${cur===r.c}"${ya?' disabled':''}><b>${esc(r.c)}</b> ${esc(r.p)} · ${esc(r.z)}${ya?' · ya registrado':''}<small>${esc(r.n)}</small></button>`}).join('');
+  $('invH').textContent=lote?'Toca el lote y el código de la esquina sale solo (E1, E2…).':'Si es una planta nueva que no está en la lista, deja el código sugerido.';
+  $('invF').hidden=false;
+}
+function opcionesRefs(){
+  const ex=editId?st.pts[editId].codigo:null,R=referencias(ex);
+  const lab=r=>r.c+' · '+(r.mad?'madrina':r.est?'estaca':'nivel '+r.niv)+(tent?' · ≈ '+nf(dist(r,tent),1)+' m':'');
+  const ord=tent?[...R].sort((a,b)=>dist(a,tent)-dist(b,tent)):R;
+  ['r1','r2'].forEach(id=>{const v=$(id).value;$(id).innerHTML='<option value="">Elige…</option>'+ord.map(r=>`<option value="${esc(r.c)}">${esc(lab(r))}</option>`).join('');if(R.some(r=>r.c===v))$(id).value=v});
+}
+function opcionesHil(){
+  const ex=editId?st.pts[editId].codigo:null;
+  const L=vivos().filter(p=>p.tipo!=='hilera'&&p.codigo!==ex&&C.info[p.codigo]&&C.info[p.codigo].medida).sort((a,b)=>cmpC(a.codigo,b.codigo));
+  ['hA','hB'].forEach(id=>{const v=$(id).value;$(id).innerHTML='<option value="">Elige…</option>'+L.map(p=>`<option value="${esc(p.codigo)}">${esc(p.codigo+' · '+p.especie)}</option>`).join('');if(L.some(p=>p.codigo===v))$(id).value=v});
+  if(!hLManual){const A=C.pos[$('hA').value];if(A){let best=null;CERCAS.forEach(([a,b])=>{const P=FIX[a],Q=FIX[b],{L:ln,ux,uy}=marco(P,Q),s=(A.x-P.x)*ux+(A.y-P.y)*uy,d=Math.abs(-(A.x-P.x)*uy+(A.y-P.y)*ux)+(s<0?-s:s>ln?s-ln:0);if(!best||d<best.d)best={k:a+'|'+b,d}});$('hL').dataset.v=best.k}}
+  const vl=$('hL').dataset.v||$('hL').value;
+  $('hL').innerHTML=CERCAS.map(([a,b])=>`<option value="${a}|${b}">${esc(a+' – '+b+' · '+((LADOS.find(l=>l.a===a&&l.b===b)||{}).n||''))}</option>`).join('');if(vl)$('hL').value=vl;
+  const [a,b]=$('hL').value.split('|'),vd=$('hD').value;
+  $('hD').innerHTML=`<option value="${b}">hacia ${b}</option><option value="${a}">hacia ${a}</option>`;if(vd===a||vd===b)$('hD').value=vd;
+  $('hModo').querySelectorAll('[data-hm]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.hm===hModo));
+  $('hBF').hidden=hModo!=='entre';['hLF','hDF','hPF'].forEach(i=>$(i).hidden=hModo==='entre');
+  $('hNL').textContent=hModo==='entre'?'Plantas en total, con las dos puntas':'Plantas en total, con la primera';
+}
+function hilForm(){return {modo:hModo,a:$('hA').value,b:hModo==='entre'?$('hB').value:'',n:Math.round(num($('hN').value)),linea:hModo==='linea'?$('hL').value:'',hacia:hModo==='linea'?$('hD').value:'',paso:hModo==='linea'?num($('hP').value):null}}
+function etiquetas(){
+  const hi=metodo==='hil';$('triF').hidden=hi;$('ladoF').hidden=hi;$('hilF').hidden=!hi;if(hi)opcionesHil();
+  $('elegirBtn').textContent=hi?'Elegir las plantas en el plano':'Elegir referencias en el plano';
+  const pe=metodo==='perp';
+  $('r1L').textContent=pe?'Desde (madrina o referencia)':'Referencia 1';
+  $('r2L').textContent=pe?'Hacia (la otra punta de la cerca)':'Referencia 2';
+  $('d1L').textContent=pe?'Sobre la cerca, hasta quedar al frente (m)':'Distancia a la 1 (m)';
+  $('d2L').textContent=pe?'En ángulo recto, de la cerca al punto (m)':'Distancia a la 2 (m)';
+  $('metodo').querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===metodo));
+}
+function pistas(){
+  const ex=editId?st.pts[editId].codigo:null,R=referencias(ex),A=R.find(r=>r.c===$('r1').value),B=R.find(r=>r.c===$('r2').value);
+  $('d1').placeholder='';$('d2').placeholder='';if(!tent||!A||!B)return;
+  if(metodo==='perp'){const L=dist(A,B),ux=(B.x-A.x)/L,uy=(B.y-A.y)/L,s=(tent.x-A.x)*ux+(tent.y-A.y)*uy,h=Math.abs(-(tent.x-A.x)*uy+(tent.y-A.y)*ux);$('d1').placeholder='≈ '+nf(s,1);$('d2').placeholder='≈ '+nf(h,1)}
+  else{$('d1').placeholder='≈ '+nf(dist(A,tent),1);$('d2').placeholder='≈ '+nf(dist(B,tent),1)}
+}
+function aplicarSugerencia(){
+  opcionesRefs();etiquetas();
+  if(metodo==='hil'){$('sug').innerHTML='Para una hilera: mide primero, como cualquier planta, la primera y la última (o solo la primera). Luego elígelas aquí y escribe cuántas plantas hay en total: la app ubica las del medio.';return}
+  if(!tent){pistas();return}
+  const ex=editId?st.pts[editId].codigo:null,r=recomendar(tent,ex);sugAct=r;
+  if(!metodoManual)metodo=r.rec;
+  etiquetas();
+  const q=a=>a>=60&&a<=120?'bueno':a>=35&&a<=145?'aceptable':'malo';
+  if(!refsManual){
+    if(metodo==='perp'&&r.pe){$('r1').value=r.pe.a;$('r2').value=r.pe.b}
+    else if(r.tri){$('r1').value=r.tri.a;$('r2').value=r.tri.b}
+    ladoSel=null;
+  }
+  let h='';
+  if(metodo==='perp'&&r.pe)h=`Está a ≈ ${nf(r.pe.h,1)} m de la cerca ${esc(r.pe.a)}–${esc(r.pe.b)}. Desde <b>${esc(r.pe.a)}</b> mide sobre la cerca hacia ${esc(r.pe.b)} hasta quedar al frente (≈ ${nf(r.pe.s,1)} m). De ahí mide en ángulo recto hasta el punto (≈ ${nf(r.pe.h,1)} m).`+(r.tri?` <span class="mut">Otra opción: triángulo desde ${esc(r.tri.a)} y ${esc(r.tri.b)} (ángulo ${q(r.tri.ang)}).</span>`:'');
+  else if(r.tri)h=`Mide desde <b>${esc(r.tri.a)}</b> (≈ ${nf(r.tri.da,1)} m) y <b>${esc(r.tri.b)}</b> (≈ ${nf(r.tri.db,1)} m). Ángulo ≈ ${Math.round(r.tri.ang)}°, ${q(r.tri.ang)}.`+(r.pe&&r.pe.h<=5?` <span class="mut">Otra opción: cerca ${esc(r.pe.a)}–${esc(r.pe.b)} y ángulo recto.</span>`:'');
+  else h='No encontré referencias cercanas. Mide primero algo más cerca, como una esquina de la casa.';
+  if(metodo!=='perp'&&r.tri&&r.tri.casa)h+=' <b>Ojo:</b> según el bosquejo, la cinta pasaría por la casa. Mide primero otras esquinas y úsalas de referencia.';
+  if(refsManual)h+=' <span class="mut">Estás usando las referencias que elegiste.</span>';
+  $('sug').innerHTML=h;pistas();
+}
+function previaCalc(){
+  if(metodo==='hil')return null;
+  const ra=$('r1').value,rb=$('r2').value;if(!ra||!rb||ra===rb)return null;
+  const A=C.pos[ra],B=C.pos[rb];if(!A||!B)return null;
+  const d1=num($('d1').value),d2=num($('d2').value);
+  if(isNaN(d1)||isNaN(d2))return {A,B,r:{}};
+  return {A,B,r:medir(metodo,A,B,d1,d2,ladoSel,tent)};
+}
+function previa(){
+  const el=$('calc'),pv=previaCalc();$('ladoBtn').hidden=true;$('ladoTxt').textContent='';
+  if(metodo==='hil'){const h=hilForm();
+    if(!h.a||(h.modo==='entre'&&!h.b)){el.className='msg mut';el.textContent='Elige '+(h.a?'la última planta.':'la primera planta.');return}
+    if(!(h.n>=2)){el.className='msg mut';el.textContent='Escribe cuántas plantas hay en total.';return}
+    const r=hilera(h,c=>C.pos[c]||null);if(r.e){el.className='msg err';el.textContent=r.e;return}
+    el.className='msg '+(r.av.length?'warn':'ok');el.textContent=`${h.n} plantas, cada ${nf(r.paso)} m; de punta a punta ${nf(r.largo)} m. Zona: ${zonaDe(r.p)||'—'}. `+r.av.join(' ');return}
+  if($('r1').value&&$('r1').value===$('r2').value){el.className='msg err';el.textContent='Las dos referencias deben ser distintas.';return}
+  if(!pv||!pv.r||(!pv.r.p&&!pv.r.e)){el.className='msg mut';el.textContent=tent?'Sin medidas, se guarda con la ubicación que tocaste.':'';return}
+  if(pv.r.e){el.className='msg err';el.textContent=pv.r.e;return}
+  $('ladoBtn').hidden=false;
+  $('ladoTxt').textContent='Queda a la '+(pv.r.lado==='izq'?'izquierda':'derecha')+' de la línea '+$('r1').value+' → '+$('r2').value+', mirando de la 1 a la 2'+(ladoSel?' (lo elegiste tú)':tent?' (según tu toque)':' (dentro del lindero)')+'.';
+  const R=referencias(editId?st.pts[editId].codigo:null),nv=c=>(R.find(r=>r.c===c)||{}).niv||0,nmax=Math.max(nv($('r1').value),nv($('r2').value));
+  const cz=metodo==='perp'?[]:[$('r1').value,$('r2').value].filter(c=>C.pos[c]&&pv.r.p&&cruzaCasa(C.pos[c],pv.r.p,c,codAct()));
+  const av=[...(cz.length?['La cinta desde '+cz.join(' y ')+' pasaría por la casa (según el bosquejo): revisa que la puedas tender recta.']:[]),...pv.r.av,...(nmax>=3?['Ojo: usas un punto de nivel '+nmax+'. Cada nivel suma el error de la cinta; mejor mide desde madrinas, estacas o puntos de nivel 1.']:nmax===2?['Usas un punto de nivel 2 (medido desde otro punto medido): sirve, pero suma algo de error.']:[])];
+  el.className='msg '+(av.length?'warn':'ok');
+  el.textContent=(av.length?'':'Las medidas cierran. ')+'Zona: '+(zonaDe(pv.r.p)||'—')+'. '+(nmax>=1?'Queda de nivel '+(nmax+1)+'. ':'')+av.join(' ');
+}
+function msg(el,c,t){el.className='msg '+c;el.textContent=t}
+function limpiar(mantener){
+  editId=null;tent=null;fotoNueva=null;fotoQuitada=false;ladoSel=null;refsManual=false;metodo='tri';metodoManual=false;sugAct=null;$('formTit').textContent='Nuevo registro';
+  hModo='entre';hLManual=false;delete $('hL').dataset.v;['hN','hP'].forEach(i=>$(i).value='');$('hA').value='';$('hB').value='';elige=null;pintarElige();
+  ['otra','d1','d2','notas','conteo'].forEach(i=>$(i).value='');$('d1').placeholder='';$('d2').placeholder='';
+  if(!mantener){$('lote').value='';$('esLote').checked=false}
+  $('cant').value=1;$('edad').value='';$('codigo').value='';delete $('codigo').dataset.manual;$('codigo').disabled=false;
+  $('fecha').value=hoy();$('borrar').hidden=true;$('fotoPrev').hidden=true;$('fotoQuitar').hidden=true;
+  $('sug').textContent='Toca el plano y te sugiero cómo medirlo.';
+  opcionesRefs();etiquetas();vista();
+}
+async function editar(id){
+  const p=st.pts[id];if(!p)return;limpiar();editId=id;mostrarTab('medir');
+  $('formTit').textContent='Editar '+p.codigo;
+  const e=espObj(p.especie);$('especie').value=e?p.especie:'Otra…';$('otra').value=e?'':p.especie;
+  $('esLote').checked=p.tipo==='lote';$('lote').value=p.lote||'';$('conteo').value=p.conteo??'';
+  $('codigo').value=p.codigo;$('codigo').disabled=true;$('cant').value=p.cant||1;$('edad').value=p.edad||'';
+  tent=p.tx!=null?{x:p.tx,y:p.ty}:null;refsManual=!!p.r1;ladoSel=p.lado||null;metodo=p.metodo||'tri';metodoManual=!!p.r1;
+  if(p.tipo==='hilera'&&p.hil){metodo='hil';metodoManual=true;hModo=p.hil.modo;hLManual=true;$('hL').dataset.v=p.hil.linea||'';opcionesHil();$('hA').value=p.hil.a;$('hB').value=p.hil.b||'';opcionesHil();$('hD').value=p.hil.hacia||$('hD').value;$('hN').value=p.hil.n||'';$('hP').value=p.hil.paso!=null?String(p.hil.paso).replace('.',','):''}
+  etiquetas();
+  opcionesRefs();$('r1').value=p.r1||'';$('r2').value=p.r2||'';$('d1').value=p.d1!=null?String(p.d1).replace('.',','):'';$('d2').value=p.d2!=null?String(p.d2).replace('.',','):'';
+  $('notas').value=p.notas||'';$('fecha').value=p.fecha||'';$('borrar').hidden=false;$('borrar').textContent='Borrar';
+  const u=await urlFoto(p);$('fotoPrev').hidden=!u;$('fotoQuitar').hidden=!u;if(u)$('fotoPrev').src=u;
+  vista();if(tent)aplicarSugerencia();todo();$('formSec').scrollIntoView({behavior:'smooth'});
+}
+async function fotoGuardar(p,id,f){
+  if(fotoQuitada&&!fotoNueva){p.foto='';p.fotoPend=false;await fotoDel(id);delete urls[id]}
+  if(fotoNueva){const ok=await fotoPut(id,fotoNueva);p.fotoPend=!!ok;delete urls[id];if(!ok)msg(f,'warn','La foto no se pudo guardar en este celular.')}
+}
+async function guardarHilera(){
+  const f=$('fmsg'),esp=especieTxt();
+  if(!esp)return msg(f,'err','Elige qué es o escribe cuál es.');
+  const h=hilForm();
+  if(!h.a)return msg(f,'err','Elige la primera planta (ya medida).');
+  if(h.modo==='entre'&&!h.b)return msg(f,'err','Elige la última planta (ya medida).');
+  if(h.modo==='entre'&&h.a===h.b)return msg(f,'err','La primera y la última deben ser distintas.');
+  if(!(h.n>=(h.modo==='entre'?3:2)))return msg(f,'err',h.modo==='entre'?'Escribe cuántas plantas hay en total, con las dos puntas (3 o más).':'Escribe cuántas plantas hay en total, con la primera (2 o más).');
+  if(h.modo==='linea'&&!(h.paso>0))return msg(f,'err','Escribe la distancia entre plantas.');
+  const r=hilera(h,c=>C.pos[c]||null);if(r.e)return msg(f,'err',r.e);
+  const codigo=editId?st.pts[editId].codigo:($('codigo').value.trim().toUpperCase()||sugerirCodigo());
+  if(!/^[A-Z0-9ÑÁÉÍÓÚ-]{2,20}$/.test(codigo))return msg(f,'err','El código solo lleva letras, números y guiones.');
+  if(FIX[codigo])return msg(f,'err',codigo+' es un punto del plano; usa otro código.');
+  if(!editId&&usados().has(codigo))return msg(f,'err','El código '+codigo+' ya se usó; los códigos no se repiten, aunque se haya borrado.');
+  if(codigo===h.a||codigo===h.b)return msg(f,'err','La hilera necesita su propio código, distinto al de sus plantas medidas.');
+  const id=editId||('p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),old=st.pts[id]||{};
+  const p={...old,id,codigo,especie:esp,tipo:'hilera',lote:'',conteo:null,cant:h.n-(h.modo==='entre'?2:1),edad:$('edad').value,
+    metodo:'hil',hil:h,r1:h.a,r2:h.b||'',d1:null,d2:null,lado:null,tx:tent?+tent.x.toFixed(2):null,ty:tent?+tent.y.toFixed(2):null,
+    notas:$('notas').value.trim(),fecha:$('fecha').value||hoy(),creado:old.creado||Date.now(),upd:Date.now(),borrado:false,v:3};
+  await fotoGuardar(p,id,f);
+  st.pts[id]=p;marcar(id);
+  const t=$('especie').value,m=h.modo;limpiar(true);$('especie').value=t;metodo='hil';metodoManual=true;hModo=m;etiquetas();vista();todo();
+  msg($('fmsg'),r.av.length?'warn':'ok',`${codigo} guardada: ${h.n} plantas, cada ${nf(r.paso)} m.`+(r.av.length?' Ojo: '+r.av[0]:''));
+}
+async function guardar(){
+  if(metodo==='hil')return guardarHilera();
+  const f=$('fmsg'),esp=especieTxt();
+  if(!esp)return msg(f,'err','Elige qué es o escribe cuál es.');
+  const ra=$('r1').value,rb=$('r2').value,d1=num($('d1').value),d2=num($('d2').value);
+  const nd=[!isNaN(d1),!isNaN(d2)].filter(Boolean).length;
+  if(nd===1)return msg(f,'err','Falta una de las dos distancias.');
+  const hay=nd===2?3:0;
+  if(hay&&(!ra||!rb))return msg(f,'err','Elige las dos referencias.');
+  if(hay===3&&ra===rb)return msg(f,'err','Las dos referencias deben ser distintas.');
+  let r=null;if(hay===3){r=medir(metodo,C.pos[ra],C.pos[rb],d1,d2,ladoSel,tent);if(r.e)return msg(f,'err',r.e)}
+  if(!hay&&!tent)return msg(f,'err','Toca el plano donde está o escribe la medición.');
+  const codigo=editId?st.pts[editId].codigo:($('codigo').value.trim().toUpperCase()||sugerirCodigo());
+  if(!/^[A-Z0-9ÑÁÉÍÓÚ-]{2,20}$/.test(codigo))return msg(f,'err','El código solo lleva letras, números y guiones.');
+  if(FIX[codigo])return msg(f,'err',codigo+' es un punto del plano; usa otro código.');
+  if(!editId&&usados().has(codigo))return msg(f,'err','El código '+codigo+' ya se usó; los códigos no se repiten, aunque se haya borrado.');
+  const id=editId||('p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),old=st.pts[id]||{},tipo=tipoForm();
+  const p={...old,id,codigo,especie:esp,tipo,lote:tipo==='lote'?($('lote').value.trim().toUpperCase()||codigo.replace(/-E\d+$/,'')):'',
+    conteo:tipo==='lote'&&!isNaN(num($('conteo').value))?Math.round(num($('conteo').value)):null,
+    cant:tipo==='ref'?1:Math.max(1,Math.round(num($('cant').value))||1),edad:tipo==='ref'?'':$('edad').value,
+    metodo:hay?metodo:null,r1:hay?ra:'',r2:hay?rb:'',d1:hay?d1:null,d2:hay?d2:null,lado:hay?r.lado:null,
+    tx:tent?+tent.x.toFixed(2):null,ty:tent?+tent.y.toFixed(2):null,notas:$('notas').value.trim(),fecha:$('fecha').value||hoy(),
+    creado:old.creado||Date.now(),upd:Date.now(),borrado:false,v:3};
+  delete p.mad;delete p.hacia;delete p.s;
+  await fotoGuardar(p,id,f);
+  st.pts[id]=p;marcar(id);
+  const av=r&&r.av.length?' Ojo: '+r.av[0]:'';
+  const t=$('especie').value,l=$('lote').value,eL=$('esLote').checked;
+  limpiar(true);$('especie').value=t;$('esLote').checked=eL;$('lote').value=eL?l:'';vista();todo();
+  msg($('fmsg'),av?'warn':'ok',codigo+' guardado'+(hay?' con medidas.':' con la ubicación que tocaste; falta medirlo.')+av);
+}
+function borrar(){
+  if(!editId)return;
+  if(Date.now()-borrarArm>4000){borrarArm=Date.now();$('borrar').textContent='Toca otra vez para borrar';return}
+  const p=st.pts[editId],dep=vivos().filter(q=>q.r1===p.codigo||q.r2===p.codigo);
+  if(dep.length)return msg($('fmsg'),'err','No se puede borrar: '+dep.map(q=>q.codigo).join(', ')+' se midieron desde '+p.codigo+'.');
+  p.borrado=true;p.upd=Date.now();marcar(editId);limpiar();todo();msg($('fmsg'),'ok',p.codigo+' borrado. Su código no se vuelve a usar.');
+}
+function marcar(id){if(!pend.includes(id))pend.push(id);guardarLocal();sync()}
+
+/* ---------- listas y tablas ---------- */
+const edadTxt=p=>{const e=EDAD.find(([v])=>v===p.edad);return e&&p.edad?e[1]:''};
+function sembrada(p){if(!p.edad||p.edad==='25'||!p.fecha)return '';const [y,mo,d]=p.fecha.split('-').map(Number);const dt=new Date(y,mo-1,d);dt.setDate(dt.getDate()-Math.round(+p.edad*30.4));return dt.toLocaleDateString('es-CO',{month:'short',year:'numeric'})}
+function pintarOrden(){
+  const cods=new Set(vivos().filter(p=>p.tipo!=='hilera'&&C.info[p.codigo]&&C.info[p.codigo].medida).map(p=>p.codigo));
+  const nL=LADOS.filter(l=>!l.n.includes('opcional')&&st.lados[l.k]>0).length,tL=LADOS.filter(l=>!l.n.includes('opcional')).length;
+  let sig=false;
+  $('orden').innerHTML=ORDEN.map((o,i)=>{let h,c;
+    if(o.lados){h=nL+'/'+tL;c=nL>=tL}
+    else if(o.codes){const n=o.codes.filter(x=>cods.has(x)).length;h=n+'/'+o.codes.length;c=n>=o.codes.length}
+    else if(o.lote){const n=vivos().filter(p=>p.lote===o.lote&&cods.has(p.codigo)).length;h=n+'/'+o.min;c=n>=o.min}
+    else{const n=[...cods].filter(x=>x.startsWith(o.pre+'-')).length,ni=INV.filter(r=>r.c.startsWith(o.pre+'-')&&!esLoteCod(r.c)).length;h=ni?n+'/'+ni:String(n);c=n>=Math.max(o.min,ni)}
+    const s=!c&&!sig;if(s)sig=true;
+    return `<li class="${c?'hecho':s?'sig':''}"><button type="button" data-o="${i}"><span class="st">${c?'✓':i+1}</span><span>${esc(o.t)} <b>${esc(h)}</b><small>${esc(o.d)}</small></span></button></li>`}).join('');
+}
+function elegirPaso(i){
+  const o=ORDEN[i];if(!o)return;
+  if(o.lados){$('ladosSec').open=true;$('ladosSec').scrollIntoView({behavior:'smooth'});return}
+  limpiar();$('especie').value=o.esp;
+  if(o.lote){$('esLote').checked=true;$('lote').value=o.lote}
+  vista();
+  let cod=null;
+  if(o.codes){const u=usados();cod=o.codes.find(c=>!u.has(c))||null;if(cod){$('codigo').value=cod;$('codigo').dataset.manual='1'}}
+  const u2=usados(),nL=o.lote?[...u2].filter(c=>c.startsWith(o.lote+'-E')).length:0;
+  const ap=cod?APX[cod]:o.pre&&![...u2].some(c=>c.startsWith(o.pre+'-'))?APX[o.pre+'-01']:o.lote==='YUC-L1'&&nL<4?{x:G.aprox.yucal.poligono[nL][0],y:G.aprox.yucal.poligono[nL][1]}:null;
+  if(ap){tent={x:ap.x,y:ap.y};aplicarSugerencia()}
+  vista();todo();
+  msg($('fmsg'),'mut',ap?'Puse el punto donde lo ubica el bosquejo. Corrígelo tocando el plano si no es ahí.':'Toca el plano donde está.');
+  $('mapaM').scrollIntoView({behavior:'smooth'});
+}
+async function pintarLista(){
+  const ps=vivos().sort((a,b)=>cmpC(a.codigo,b.codigo));$('nReg').textContent=ps.length;
+  $('lista').innerHTML=ps.length?ps.map(p=>{const r=C.info[p.codigo]||{};
+    const est=!r.p?'<small class="err">Sin ubicación</small>':!r.medida?'<small class="warn">Solo tocado en el plano: falta medir</small>':r.av&&r.av.length?`<small class="warn">${esc(r.av[0])}</small>`:'';
+    const hl=p.tipo==='hilera'&&p.hil;
+    const det=[hl?`Hilera de ${p.hil.n}: `+(p.hil.modo==='entre'?p.hil.a+' → '+p.hil.b:p.hil.a+', cada '+nf(p.hil.paso)+' m'):'',p.tipo==='lote'?'Esquina de '+p.lote+(p.conteo?' · '+p.conteo+' matas':''):'',!hl&&p.cant>1?p.cant+' matas':'',edadTxt(p),r.p?zonaDe(r.p):'',!hl&&r.niv>1?'nivel '+r.niv:'',!hl&&p.r1?(p.metodo==='perp'?`${p.r1}→${p.r2} ${nf(p.d1)} m, ángulo recto ${nf(p.d2)} m`:`${p.r1} ${nf(p.d1)} · ${p.r2} ${nf(p.d2)} m`):''].filter(Boolean).join(' · ');
+    return `<li><img data-f="${esc(p.id)}" alt="" hidden><div><b>${esc(p.codigo)}</b> ${esc(p.especie)}<small>${esc(det)}</small>${est}</div><button type="button" class="s" data-ed="${esc(p.id)}">Editar</button></li>`}).join('')
+    :'<li class="mut">Todavía no hay registros. Empieza por el orden de medición.</li>';
+  for(const img of $('lista').querySelectorAll('img[data-f]')){const u=await urlFoto(st.pts[img.dataset.f]);if(u){img.src=u;img.hidden=false}}
+}
+function pintarLados(){
+  const tb=$('lados'),F=LADOS.map(l=>{const pl=l.of||l.plan,me=st.lados[l.k],df=me>0?me-pl:null;return {l,pl,me,df,fuera:df!=null&&Math.abs(df)>3}});
+  const dc=f=>'n '+(f.df==null?'':f.fuera?'err':Math.abs(f.df)>0.5?'warn':'ok'),dt=f=>f.df==null?'':(f.df>0?'+':'')+nf(f.df);
+  /* mientras se escribe en la tabla no se rehace, para no cerrar el teclado */
+  if(tb.contains(document.activeElement)&&tb.querySelector('input[data-l]')){F.forEach(f=>{const c=tb.querySelector(`[data-dif="${f.l.k}"]`);if(c){c.className=dc(f);c.textContent=dt(f)}const s=tb.querySelector(`[data-fuera="${f.l.k}"]`);if(s)s.hidden=!f.fuera});return}
+  tb.innerHTML='<tr><th>Lado</th><th class="n">Plano</th><th>Medido</th><th class="n">Dif.</th></tr>'+F.map(f=>{const l=f.l;
+    return `<tr><td><b class="nw">${l.a} – ${l.b}</b><br><span class="mut">${esc(l.n)}</span><span class="err" data-fuera="${l.k}"${f.fuera?'':' hidden'}><br>Difiere más de 3 m: no se usa en el ajuste. Revisa la medida.</span></td><td class="n">${nf(f.pl)}${l.of?'':' <span class="mut">calc.</span>'}</td><td><input data-l="${l.k}" inputmode="decimal" value="${f.me>0?String(f.me).replace('.',','):''}" aria-label="Medido ${l.a} a ${l.b}"></td><td data-dif="${l.k}" class="${dc(f)}">${dt(f)}</td></tr>`}).join('');
+}
+function pintarVerTablas(){
+  const by={};vivos().forEach(p=>{const i=C.info[p.codigo];if(i&&i.p){const z=zonaDe(i.p)||'—';(by[z]=by[z]||[]).push(p)}});
+  $('zonasT').innerHTML='<tr><th>Zona</th><th>Lote</th><th class="n">Área</th><th class="n">Registros</th></tr>'+ZON.map(z=>`<tr><td><b style="color:${ZCOL[z.id]}">${esc(z.nombre)}</b><br><span class="mut">${esc(z.que_hay)}</span></td><td>${esc(z.lote)}</td><td class="n">${nf(z.area,0)} m²</td><td class="n">${(by[z.nombre]||[]).length}</td></tr>`).join('')+`<tr><td><b>Total</b></td><td></td><td class="n"><b>${nf(G.area_total,0)} m²</b></td><td class="n">${vivos().length}</td></tr>`;
+  const sp={};vivos().forEach(p=>{if(p.tipo==='ref')return;const k=p.especie;sp[k]=sp[k]||{reg:0,matas:0};sp[k].reg++;sp[k].matas+=p.tipo==='lote'?0:p.tipo==='hilera'?(p.hil?p.hil.n:0)-(p.hil&&p.hil.modo==='entre'?2:1):(p.cant||1)});
+  const LT=lotes(),lt=Object.entries(LT).filter(([,v])=>v.length>=3).map(([k,v])=>{const a=area(v.map(p=>C.info[p.codigo].p)),c=Math.max(0,...v.map(p=>p.conteo||0));return `<tr><td>${esc(k)}</td><td class="n">${nf(a,0)} m²</td><td class="n">${c||'—'}</td><td class="n">${c?nf(a/c,1)+' m²':'—'}</td></tr>`}).join('');
+  const ks=Object.keys(sp).sort(cmpC);
+  const med=new Set(vivos().filter(p=>C.info[p.codigo]&&C.info[p.codigo].medida).map(p=>p.tipo==='lote'?p.lote:p.codigo)),nInv=INV.filter(r=>med.has(r.c)).length;
+  $('resumen').innerHTML=`<p><b>Inventario:</b> ${nInv} de ${INV.length} códigos ubicados con medidas.</p>`+(ks.length?`<div class="scroll"><table><tr><th>Especie</th><th class="n">Registros</th><th class="n">Matas</th></tr>${ks.map(k=>`<tr><td>${esc(k)}</td><td class="n">${sp[k].reg}</td><td class="n">${sp[k].matas||'—'}</td></tr>`).join('')}</table></div>`:'<p class="mut">Todavía no hay plantas registradas.</p>')
+    +(lt?`<h2 style="margin-top:12px">Lotes medidos</h2><div class="scroll"><table><tr><th>Lote</th><th class="n">Área</th><th class="n">Matas</th><th class="n">Por mata</th></tr>${lt}</table></div>`:'');
+  $('replanteo').innerHTML='<tr><th>Punto</th><th>Qué es</th><th>Cómo marcarlo</th><th>Estaca</th></tr>'+Object.entries(FIX).filter(([,p])=>p.tipo==='imaginario').sort((a,b)=>cmpC(a[0],b[0])).map(([c,p])=>{const s=estacaEst(c);return `<tr><td><b style="color:var(--pri)">${c}</b></td><td>${esc(p.nombre)}</td><td>${esc(p.replanteo||'')}</td><td>${!s.on?'—':s.ok?'<span class="ok">Puesta</span>':'<span class="err">No cuadra</span>'}</td></tr>`}).join('');
+}
+function pintarLeyenda(){
+  const sw=(s)=>`<svg width="22" height="14" viewBox="0 0 22 14" aria-hidden="true">${s}</svg>`;
+  $('ley').innerHTML=[
+   [sw('<line x1="1" y1="7" x2="21" y2="7" stroke="#1f6b3a" stroke-width="3"/>'),'Lindero de la parcela'],
+   [sw('<rect x="6" y="2" width="10" height="10" fill="#1f6b3a"/>'),'Madrina (poste de esquina)'],
+   [sw('<circle cx="11" cy="7" r="4.5" fill="none" stroke="var(--pri)" stroke-width="2"/>'),'Punto imaginario PRI (sin madrina)'],
+   [sw('<rect x="7" y="3" width="8" height="8" fill="none" stroke="#1f6b3a" stroke-width="2"/>'),'División del '+LT('L1')+' (DIV)'],
+   [sw('<line x1="1" y1="7" x2="21" y2="7" stroke="var(--pri)" stroke-width="2" stroke-dasharray="5 3"/>'),'Línea que divide zonas'],
+   [sw('<line x1="1" y1="7" x2="21" y2="7" stroke="currentColor" stroke-opacity=".6" stroke-width="1.5" stroke-dasharray="2 3"/>'),'Límite entre lotes'],
+   [sw('<line x1="2" y1="7" x2="20" y2="7" stroke="#b4540f" stroke-width="6"/>'),'Portón (3 m desde MAD-05)'],
+   [sw('<circle cx="11" cy="7" r="5" fill="#d9480f"/>'),'Planta medida con cinta'],
+   [sw('<circle cx="11" cy="7" r="4.5" fill="none" stroke="#d9480f" stroke-width="2.5"/>'),'Planta solo tocada en el plano'],
+   [sw('<circle cx="11" cy="7" r="5" fill="#5b4a3a"/>'),'Referencia medida (casa, pozos…)'],
+   [sw('<circle cx="11" cy="7" r="4.5" fill="var(--pri)" stroke="var(--pri)" stroke-width="2"/>'),'PRI o DIV con estaca: sirve de referencia'],
+   [sw('<line x1="2" y1="7" x2="20" y2="7" stroke="#d9480f" stroke-width="2" stroke-dasharray="4 3"/><circle cx="8" cy="7" r="2.6" fill="#d9480f"/><circle cx="15" cy="7" r="2.6" fill="#d9480f"/>'),'Hilera: plantas calculadas'],
+   [sw('<circle cx="11" cy="7" r="5" fill="currentColor" fill-opacity=".3"/>'),'Ubicación aproximada del bosquejo']]
+   .map(([s,t])=>`<div>${s}${esc(t)}</div>`).join('');
+}
+function pintarCapas(){
+  const N={lineas:'Líneas punteadas',zonas:'Zonas',cotas:'Cotas',plantas:'Plantas',nombres:'Nombres',bosquejo:'Bosquejo'};
+  $('capas').innerHTML=Object.keys(N).map(k=>`<button type="button" data-c="${k}" aria-pressed="${capas[k]}">${N[k]}</button>`).join('');
+}
+
+/* ---------- ficha ---------- */
+async function ficha(tipo,c){
+  let t='',h='';
+  if(tipo==='fix'){const p=FIX[c];t=c;
+    const ls=LIN.filter(l=>(l.de===c||l.a===c)&&l.tipo!=='vecino').map(l=>{const med=st.lados[l.de+'|'+l.a]||st.lados[l.a+'|'+l.de];return `${l.de===c?l.a:l.de}: ${l.oficial?nf(l.oficial)+' m oficial':'≈ '+nf(l.largo)+' m calculado'}${med>0?', medido '+nf(med)+' m':''} (${l.nombre})`});
+    const es=estacaEst(c),ej=ESTC.includes(c);
+    h=`<dl><dt>Qué es</dt><dd>${esc(p.nombre)}</dd><dt>Tipo</dt><dd>${p.tipo==='madrina'?'Madrina: poste de cerca más grueso, punto fijo':p.tipo==='porton'?'Poste donde termina el portón (punto físico)':'Punto imaginario: no tiene madrina'}</dd>${ej&&es.por?`<dt>Referencia</dt><dd>${!es.on?'Todavía no. En Medir → «Estacas en PRI y DIV» márcalo y escribe el largo del portón.':es.ok?(es.sin?'Sí, con los '+nf(es.esp)+' m del plano. Si mides el portón, queda más exacto.':'Sí. Largo del portón medido: '+nf(es.esp+es.df)+' m.'):'No: el largo escrito ('+nf(es.esp+es.df)+' m) no cuadra con los '+nf(es.esp)+' m del plano. Revísalo.'}</dd>`:''}${ej&&!es.por?`<dt>Estaca</dt><dd>${!es.on?'No puesta. Cuando la claves, márcala en Medir → «Estacas en PRI y DIV».':es.ok?(es.sin?'Puesta, sin comprobar. Sirve de referencia.':'Puesta y comprobada ('+(es.df>0?'+':'')+nf(es.df)+' m). Sirve de referencia.'):'Puesta, pero la comprobación no cuadra ('+(es.df>0?'+':'')+nf(es.df)+' m). No se usa como referencia.'}</dd>`:''}${AJ&&dist(FIX[c],PLAN[c])>=0.01?`<dt>Ajuste</dt><dd>Se movió ${nf(dist(FIX[c],PLAN[c]))} m del plano de loteo con los lados medidos.</dd>`:''}${p.replanteo?`<dt>Cómo marcarlo</dt><dd>${esc(p.replanteo)}</dd>`:''}<dt>Posición</dt><dd>${nf(Math.abs(p.x))} m al ${p.x>=0?'este':'oeste'} y ${nf(Math.abs(p.y))} m al ${p.y<=0?'sur':'norte'} de MAD-01</dd><dt>Líneas</dt><dd>${ls.map(esc).join('<br>')}</dd></dl>`;
+  }else if(tipo==='apx'){const p=APX[c];t=c+' ≈';
+    h=`<dl><dt>Qué es</dt><dd>${esc(p.nombre)}</dd><dt>Ubicación</dt><dd>Aproximada, del bosquejo. Falta medirla con cinta.</dd><dt>Zona</dt><dd>${esc(zonaDe(p)||'—')}</dd></dl><button type="button" class="p" data-medir="${esc(c)}">Medir ahora</button>`;
+  }else if(tipo==='zona'){const z=ZON.find(z=>z.id===c);t=z.nombre;const n=vivos().filter(p=>{const i=C.info[p.codigo];return i&&i.p&&z&&dentro(i.p,z.poly)});
+    h=`<dl><dt>Lote</dt><dd>${esc(z.lote)}</dd><dt>Área</dt><dd>${nf(z.area,1)} m² (del plano)</dd><dt>Qué hay</dt><dd>${esc(z.que_hay)}</dd><dt>Esquinas</dt><dd>${esc(z.vertices.join(', '))}</dd><dt>Registros</dt><dd>${n.length?n.map(p=>esc(p.codigo+' '+p.especie)).join('<br>'):'Ninguno todavía'}</dd></dl>`;
+  }else if(st.pts[c]&&st.pts[c].tipo==='hilera'){const p=st.pts[c],i=C.info[p.codigo]||{},hh=p.hil||{};t=p.codigo+' · '+p.especie;
+    h=`<dl><dt>Hilera</dt><dd>${hh.n} plantas: ${hh.modo==='entre'?`${esc(hh.a)} y ${esc(hh.b)} medidas, ${hh.n-2} calculadas entre ellas`:`${esc(hh.a)} medida y ${hh.n-1} calculadas, paralelas a ${esc((hh.linea||'').replace('|',' – '))} hacia ${esc(hh.hacia)}`}</dd>${i.paso?`<dt>Separación</dt><dd>${nf(i.paso)} m; de punta a punta ${nf(i.largo)} m</dd>`:''}<dt>Zona</dt><dd>${esc(i.p?zonaDe(i.p)||'—':'—')}</dd>${p.edad?`<dt>Edad</dt><dd>${esc(edadTxt(p))}</dd>`:''}<dt>Fecha</dt><dd>${esc(p.fecha||'')}</dd>${i.e?`<dt>Avisos</dt><dd class="err">${esc(i.e)}</dd>`:i.av&&i.av.length?`<dt>Avisos</dt><dd class="warn">${i.av.map(esc).join('<br>')}</dd>`:''}${p.notas?`<dt>Notas</dt><dd>${esc(p.notas)}</dd>`:''}</dl>
+      <img id="fFoto" alt="Foto de ${esc(p.codigo)}" hidden><button type="button" class="p" data-ed="${esc(p.id)}" style="margin-top:8px">Editar</button>`;tipo='pt';
+  }else{const p=st.pts[c];if(!p)return;const i=C.info[p.codigo]||{};t=p.codigo+' · '+p.especie;
+    const se=sembrada(p),iv=INVP[p.codigo]||INVP[p.lote];
+    h=`<dl><dt>Zona</dt><dd>${esc(i.p?zonaDe(i.p)||'—':'—')}</dd>${p.tipo==='lote'?`<dt>Lote</dt><dd>${esc(p.lote)}${p.conteo?' · '+p.conteo+' matas contadas':''}</dd>`:''}${p.tipo!=='ref'&&p.tipo!=='lote'?`<dt>Cantidad</dt><dd>${p.cant||1} ${p.cant>1?'matas':'mata'}</dd>`:''}${p.edad?`<dt>Edad</dt><dd>${esc(edadTxt(p))}${se?' · sembrada hacia '+esc(se):''}</dd>`:''}<dt>Fecha</dt><dd>${esc(p.fecha||'')}</dd>${iv?`<dt>Inventario</dt><dd>${esc(iv.c+' · '+iv.p)}${iv.ant?' · código anterior: '+esc(iv.ant):''}<br><span class="mut">${esc(iv.o)}</span></dd>`:''}
+      <dt>Medición</dt><dd>${p.r1&&p.metodo==='perp'?`Sobre la línea ${esc(p.r1)} → ${esc(p.r2)}: ${nf(p.d1)} m; en ángulo recto: ${nf(p.d2)} m, a la ${p.lado==='izq'?'izquierda':'derecha'}`:p.r1?`${esc(p.r1)} a ${nf(p.d1)} m y ${esc(p.r2)} a ${nf(p.d2)} m, a la ${p.lado==='izq'?'izquierda':'derecha'} de ${esc(p.r1)} → ${esc(p.r2)}`:p.mad?'Método anterior (punto de cerca)':'Solo tocado en el plano: falta medir'}</dd>
+      ${i.medida&&i.niv?`<dt>Nivel</dt><dd>${i.niv===1?'1 · medido desde madrinas o estacas':i.niv+' · medido desde puntos ya medidos: suma algo de error'}</dd>`:''}${i.p?`<dt>Posición</dt><dd>${nf(Math.abs(i.p.x))} m al ${i.p.x>=0?'este':'oeste'} y ${nf(Math.abs(i.p.y))} m al ${i.p.y<=0?'sur':'norte'} de MAD-01</dd>`:''}${i.av&&i.av.length?`<dt>Avisos</dt><dd class="warn">${i.av.map(esc).join('<br>')}</dd>`:''}${p.notas?`<dt>Notas</dt><dd>${esc(p.notas)}</dd>`:''}</dl>
+      <img id="fFoto" alt="Foto de ${esc(p.codigo)}" hidden><button type="button" class="p" data-ed="${esc(p.id)}" style="margin-top:8px">Editar</button>`;
+  }
+  $('fTit').textContent=t;$('fCuerpo').innerHTML=h;$('ficha').hidden=false;
+  if(tipo==='pt'){const u=await urlFoto(st.pts[c]);const im=$('fFoto');if(u&&im){im.onerror=()=>{im.hidden=true};im.src=u;im.hidden=false}}
+}
+function tocarVer(e){
+  const svg=$('svgV'),o=cercano(svg,e,'V',false);
+  if(o){selV={tipo:o.tipo,c:o.c};resaltar(svg,o);return ficha(o.tipo,o.c)}
+  selV=null;resaltar(svg,null);
+  const q=svgPunto(svg,e),z=ZON.find(z=>dentro(q,z.poly));if(z)return ficha('zona',z.id);
+  $('ficha').hidden=true;
+}
+
+/* ---------- respaldo ---------- */
+function csv(){
+  const q=v=>{const s=String(v??'');return /[",\n;]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+  const cab=['codigo','especie','tipo','lote','conteo_lote','cantidad','edad','fecha','metodo','ref1','dist1_m','ref2','dist2_m','lado','x_este_m','y_norte_m','zona','ubicacion','foto','notas','nivel'];
+  const fs=vivos().sort((a,b)=>cmpC(a.codigo,b.codigo)).map(p=>{const r=C.info[p.codigo]||{};return [p.codigo,p.especie,p.tipo,p.lote,p.conteo,p.cant,edadTxt(p),p.fecha,p.tipo==='hilera'?'hilera '+(p.hil&&p.hil.modo==='entre'?'entre dos plantas':'paralela a una cerca'):p.r1?(p.metodo==='perp'?'cerca y angulo recto':'triangulo'):'',p.r1,p.tipo==='hilera'?(p.hil&&p.hil.paso)||'':p.d1,p.r2,p.d2,p.lado,r.p?r.p.x.toFixed(2):'',r.p?r.p.y.toFixed(2):'',r.p?zonaDe(r.p):'',r.p?(p.tipo==='hilera'?'planta del medio':r.medida?'medida':'tocada'):'',p.foto?'/_blob/'+p.foto:(p.fotoPend?'pendiente':''),p.notas,r.niv||''].map(q).join(',')});
+  vivos().filter(p=>p.tipo==='hilera').sort((a,b)=>cmpC(a.codigo,b.codigo)).forEach(p=>{const r=C.info[p.codigo]||{};if(!r.pts)return;const ext=p.hil.modo==='entre'?2:1;
+    r.pts.forEach((t,j)=>{if(j===0||(ext===2&&j===r.pts.length-1))return;fs.push([p.codigo+'-'+(j+1),p.especie,'planta de hilera','','',1,edadTxt(p),p.fecha,'calculada en la hilera '+p.codigo,'','','','','',t.x.toFixed(2),t.y.toFixed(2),zonaDe(t),'calculada','','',r.niv||''].map(q).join(','))})});
+  const ls=LADOS.filter(l=>st.lados[l.k]>0).map(l=>`# lado ${l.a} a ${l.b}: medido ${st.lados[l.k]} m, plano ${(l.of||l.plan).toFixed(2)} m`).concat(AJ?['# plano ajustado con los lados medidos: '+AJ.mov.filter(m=>m.d>=0.01).map(m=>m.k+' se movió '+m.d.toFixed(2)+' m').join(', ')]:[]).concat(ESTC.filter(c=>estacaOk(c)).map(c=>`# estaca en ${c}: x ${FIX[c].x.toFixed(2)}, y ${FIX[c].y.toFixed(2)}`));
+  return ['# '+OPC.titulo+' · origen MAD-01, x al este, y al norte (m) · geometría '+G.version,...ls,cab.join(','),...fs].join('\n');
+}
+async function copiar(t){$('salida').textContent=t;$('salida').hidden=false;try{await navigator.clipboard.writeText(t);msg($('cmsg'),'ok','Copiado.')}catch(e){msg($('cmsg'),'warn','No se pudo copiar solo: selecciona el texto de abajo y cópialo.')}}
+function importar(){
+  let d;try{d=JSON.parse($('importar').value)}catch(e){return msg($('imsg'),'err','Ese texto no es un respaldo válido.')}
+  if(importarDatos(d))$('importar').value='';
+}
+function importarViejo(d){
+  if(!d||!d.pts)return msg($('imsg'),'err','Ese texto no es un respaldo de esta app.');
+  let n=0;for(const id in d.pts){const r=d.pts[id],l=st.pts[id];if(!r||!r.id)continue;if(!l||(r.upd||0)>(l.upd||0)){st.pts[id]={...r,fotoPend:false};if(!pend.includes(id))pend.push(id);n++}}
+  if(d.lados&&(d.ladosUpd||0)>(st.ladosUpd||0)){st.lados={...d.lados};st.ladosUpd=d.ladosUpd;if(d.ajuste!=null)st.ajuste=d.ajuste;if(!pend.includes('__lados'))pend.push('__lados')}
+  if(d.estacas&&(d.estacasUpd||0)>(st.estacasUpd||0)){st.estacas={...d.estacas};st.estacasUpd=d.estacasUpd;if(!pend.includes('__estacas'))pend.push('__estacas')}
+  guardarLocal();sync();todo();msg($('imsg'),'ok','Recuperé '+n+' registros.');$('importar').value='';
+}
+
+/* ---------- sincronización ---------- */
+function estado(){
+  const n=vivos().length,med=vivos().filter(p=>C.info[p.codigo]&&C.info[p.codigo].medida).length;
+  let t=n+' registro'+(n===1?'':'s')+' ('+med+' medido'+(med===1?'':'s')+')'+(localOk?' en este celular':' · ¡no se pudo guardar en el celular! usa el respaldo');
+  const np=paqs.filter(p=>p.estado!=='perdido'&&!p.compartido&&!p.guardado).length;if(np)t+=' · '+np+' paquete'+(np>1?'s':'')+' sin mandar a Claude';
+  $('estado').textContent=t;$('offline').hidden=navigator.onLine!==false;
+}
+async function sync(){
+  if(!db||sinc)return;sinc=true;
+  try{
+    if(assets)for(const p of Object.values(st.pts)){if(!p.fotoPend||p.borrado)continue;const b=await fotoGet(p.id);if(!b){p.fotoPend=false;continue}
+      const r=await assets.upload(b);p.foto=r.id;p.fotoPend=false;p.upd=Date.now();if(!pend.includes(p.id))pend.push(p.id);guardarLocal();await fotoDel(p.id);delete urls[p.id]}
+    while(pend.length){const id=pend[0];
+      if(id==='__lados')await db.doc('config/lados').set({lados:st.lados,upd:st.ladosUpd,ajuste:st.ajuste!==false});
+      else if(id==='__estacas')await db.doc('config/estacas').set({estacas:st.estacas,upd:st.estacasUpd});
+      else if(st.pts[id])await db.doc('plantas/'+id).set({...st.pts[id],fotoPend:!!st.pts[id].fotoPend});
+      pend.shift();guardarLocal()}
+    ultima=Date.now();
+  }catch(e){}
+  sinc=false;estado();
+  await enviarPaquetes();
+}
+async function traer(){
+  try{
+    const s=await db.collection('plantas').get();if(s.metadata&&s.metadata.fromCache)return;
+    let c=false;
+    s.docs.forEach(d=>{const r=d.data();if(!r||!r.id)return;const l=st.pts[r.id];if(!l||(r.upd||0)>(l.upd||0)){const x={...r,fotoPend:!!(l&&l.fotoPend&&!r.foto)};if(x.v!==3){if(x.ty!=null)x.ty=-x.ty;['mad','hacia'].forEach(k=>{if(x[k]==='MAD-07')x[k]='PRI-01'});x.v=3}st.pts[r.id]=x;c=true}});
+    const L=await db.doc('config/lados').get();if(L.exists){const r=L.data();if((r.upd||0)>(st.ladosUpd||0)){st.lados={...r.lados};st.ladosUpd=r.upd;if(r.ajuste!=null)st.ajuste=r.ajuste;c=true}}
+    const E=await db.doc('config/estacas').get();if(E.exists){const r=E.data();if((r.upd||0)>(st.estacasUpd||0)){st.estacas={...r.estacas};st.estacasUpd=r.upd;c=true}}
+    if(c){guardarLocal();todo()}ultima=Date.now();
+  }catch(e){}
+}
+
+/* ---------- paquetes de datos («Cargar datos») ---------- */
+const guardarPaqs=()=>{try{localStorage.setItem('vl-paquetes',JSON.stringify(paqs));return true}catch(e){return false}};
+function selloAhora(){const d=new Date(),z=n=>String(n).padStart(2,'0');const b=`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}`;let s=b,i=2;while(paqs.some(p=>p.sello===s||p.doc==='datos-'+s))s=b+'-'+(i++);return s}
+function resumenDatos(){const v=vivos(),ult=paqs.length?paqs[paqs.length-1]:null,desde=ult?ult.ts:0;
+  return {registros:v.length,medidos:v.filter(p=>C.info[p.codigo]&&C.info[p.codigo].medida).length,hileras:v.filter(p=>p.tipo==='hilera').length,borrados:Object.values(st.pts).length-v.length,
+    lados:Object.keys(st.lados).filter(k=>st.lados[k]>0).length,estacas:ESTC.filter(c=>st.estacas[c]&&st.estacas[c].on).length,fotos:v.filter(p=>p.foto||p.fotoPend).length,
+    cambios:Object.values(st.pts).filter(p=>(p.upd||0)>desde).length+((st.ladosUpd||0)>desde?1:0)+((st.estacasUpd||0)>desde?1:0)}}
+function armarPaquete(sello){
+  C=calcular();
+  const r3=v=>Math.round(v*1000)/1000,ult=paqs.length?paqs[paqs.length-1]:null;
+  const regs=Object.values(st.pts).sort((a,b)=>cmpC(a.codigo,b.codigo)).map(p=>{const i=C.info[p.codigo]||{},o=JSON.parse(JSON.stringify(p));
+    o.calc=i.p?{x:r3(i.p.x),y:r3(i.p.y),zona:zonaDe(i.p)||'',medida:!!i.medida,nivel:i.niv??null,avisos:i.av||[]}:null;
+    if(o.calc&&i.pts)o.calc.plantas=i.pts.map(q=>({x:r3(q.x),y:r3(q.y),zona:zonaDe(q)||''}));return o});
+  return {app:OPC.titulo+' (instalable)',version:VERSION,instalable:OPC.build,nombre:'Datos '+sello,sello,creado:new Date().toISOString(),
+    zonaHoraria:(Intl.DateTimeFormat().resolvedOptions().timeZone||''),geometria:G.version,anterior:ult?ult.nombre:null,resumen:resumenDatos(),
+    plano:{ajustado:!!AJ,origen:'MAD-01, x al este, y al norte (m)',puntos:Object.fromEntries(Object.keys(FIX).filter(k=>FIX[k].tipo!=='vecino').map(k=>[k,{x:r3(FIX[k].x),y:r3(FIX[k].y),movido:r3(dist(FIX[k],PLAN[k]))}]))},
+    lados:{...st.lados},estacas:JSON.parse(JSON.stringify(st.estacas||{})),registros:regs};
+}
+function pedirCarga(){
+  C=calcular();const s=resumenDatos(),sello=selloAhora(),vacio=!s.registros&&!s.lados&&!s.estacas;
+  $('mTit').textContent=vacio?'Nada para cargar':'¿Cargar datos?';
+  $('mCuerpo').innerHTML=vacio?'<p>Todavía no hay registros, lados ni estacas.</p>':`<p>Se crea el paquete <b>«Datos ${esc(sello)}»</b> con ${s.registros} registro${s.registros===1?'':'s'} (${s.medidos} medido${s.medidos===1?'':'s'}), ${s.lados} lado${s.lados===1?'':'s'}, ${s.estacas} estaca${s.estacas===1?'':'s'} y ${s.fotos} foto${s.fotos===1?'':'s'}.</p><p>Es una copia fija de todo lo que hay ahora. No reemplaza ningún paquete anterior.${paqs.length?' Cambios desde el último paquete: '+s.cambios+'.':''}</p><p class="mut">Queda guardado en este celular. Después se lo mandas a Claude desde «Paquetes cargados», con «Compartir» o «Guardar archivo». Las fotos no van dentro: se comparten aparte.</p>`;
+  $('mSi').hidden=vacio;$('mNo').textContent=vacio?'Cerrar':'Cancelar';$('mSi').dataset.sello=vacio?'':sello;$('modal').hidden=false;(vacio?$('mNo'):$('mSi')).focus();
+}
+async function confirmarCarga(){
+  const pedido=$('mSi').dataset.sello;$('mSi').dataset.sello='';$('modal').hidden=true;if(!pedido)return;
+  const sello=paqs.some(p=>p.sello===pedido)?selloAhora():pedido,data=armarPaquete(sello),id='datos-'+sello;
+  data.uid=DEV+'-'+id;
+  const donde=await paqGuardar(id,data);
+  const m={id,sello,nombre:data.nombre,ts:Date.now(),estado:'listo',n:data.resumen.registros,med:data.resumen.medidos};
+  paqs.push(m);guardarPaqs();pintarPaqs();estado();$('paqSec').open=true;
+  aviso(`Paquete «${data.nombre}» creado.`+(donde==='mem'?' No cupo en la memoria del celular: compártelo ya, antes de cerrar la app.':' Para mandárselo a Claude, toca «Compartir» o «Guardar archivo» en «Paquetes cargados».'));
+}
+const DEV=(()=>{let d='';try{d=localStorage.getItem('vl-dispositivo')||''}catch(e){}if(!d){d=Math.random().toString(36).slice(2,10);try{localStorage.setItem('vl-dispositivo',d)}catch(e){}}return d})();
+const bytes=s=>{try{return new TextEncoder().encode(s).length}catch(e){return s.length*2}};
+/* Reserva el nombre del paquete. Nunca se escribe sobre un paquete ajeno: se pide el turno («acquire») para que dos
+   celulares no tomen el mismo nombre a la vez, y se lee el documento; si ya tiene un paquete de otro, se usa el siguiente número. */
+async function reservar(doc,uid){
+  const ref=db.doc('paquetes/'+doc);
+  if(typeof ref.acquire==='function'){let r=null;
+    try{r=await ref.acquire({holder:DEV,ttlMs:60000})}catch(e){if(e&&['unavailable','revoked','resource_exhausted','not_granted'].includes(e.code))throw e}
+    if(r&&r.acquired===false)return false}
+  const ex=await ref.get();if(ex.metadata&&ex.metadata.fromCache)throw {code:'sin_conexion'};
+  if(!ex.exists)return true;const d=ex.data()||{};
+  if(d.uid&&d.uid===uid)return true;
+  /* cualquier contenido que no sea nuestro cuenta como ocupado (solo se ignoran datos del turno, si la plataforma los dejara) */
+  return !Object.keys(d).some(k=>!/^_|lease|holder|expire/i.test(k));
+}
+async function enviarPaquetes(){
+  if(!db||envi)return;const pen=paqs.filter(p=>p.estado==='pendiente');if(!pen.length)return;envi=true;
+  for(const m of pen){
+    let data=memPaq[m.id];if(!data){try{data=JSON.parse(localStorage.getItem('vl-paq-'+m.id)||'null')}catch(e){}}
+    if(!data){m.estado='perdido';guardarPaqs();continue}
+    try{
+      if(!data.uid)data.uid=DEV+'-'+m.id;
+      data.registros.forEach(r=>{const l=st.pts[r.id];if(r.fotoPend&&l&&l.foto){r.foto=l.foto;r.fotoPend=false}});
+      const mm=/^(datos-\d{4}-\d\d-\d\d-\d{4})(?:-(\d+))?$/.exec(m.id),base=mm?mm[1]:m.id;
+      let doc=m.doc||m.id,i=mm&&mm[2]?+mm[2]+1:2,n=0;
+      while(!(await reservar(doc,data.uid))){doc=base+'-'+(i++);if(++n>50)throw {code:'nombres'}}
+      if(m.doc!==doc){m.doc=doc;guardarPaqs()}
+      if(doc!==m.id){data.nombre='Datos '+doc.replace(/^datos-/,'');m.nombre=data.nombre}
+      data.enviado=new Date().toISOString();
+      /* la base de datos acepta documentos de hasta 256 KiB: un paquete grande va en partes */
+      const ref=db.doc('paquetes/'+doc);
+      if(bytes(JSON.stringify(data))>200000){const partes=[];let cur=[],tam=0;
+        data.registros.forEach(r=>{const z=bytes(JSON.stringify(r));if(tam+z>150000&&cur.length){partes.push(cur);cur=[];tam=0}cur.push(r);tam+=z});if(cur.length)partes.push(cur);
+        const cab={...data,registros:[],partes:partes.length};
+        await ref.set({...cab,completo:false});
+        for(let j=0;j<partes.length;j++)await db.doc('paquetes/'+doc+'/partes/'+(j+1)).set({uid:data.uid,n:j+1,de:partes.length,registros:partes[j]});
+        await ref.set({...cab,completo:true})}
+      else await ref.set({...data,partes:0,completo:true});
+      m.estado='enviado';m.enviado=Date.now();delete m.err;delete memPaq[m.id];try{localStorage.removeItem('vl-paq-'+m.id)}catch(e){}guardarPaqs();
+      aviso(`«${m.nombre}» enviado.`);
+    }catch(e){const c=e&&e.code;
+      if(['invalid_argument','quota_exceeded','nombres','transform_error'].includes(c)){m.estado='error';m.err=c==='quota_exceeded'?'La base de datos de la app está llena.':c==='nombres'?'No se encontró un nombre libre.':'La base de datos no lo aceptó.';guardarPaqs();continue}
+      break}
+  }
+  envi=false;pintarPaqs();estado();
+}
+const fechaHora=t=>new Date(t).toLocaleDateString('es-CO',{day:'numeric',month:'short'})+' '+hora(t);
+function pintarPaqs(){
+  $('nPaq').textContent=paqs.length;
+  $('paqL').innerHTML=paqs.length?[...paqs].reverse().map(p=>{const env=[p.compartido?'Compartido el '+fechaHora(p.compartido):'',p.guardado?'Archivo guardado el '+fechaHora(p.guardado):''].filter(Boolean).join(' · ');
+    return `<li style="flex-wrap:wrap"><div><b>${esc(p.nombre)}</b><small>${p.n} registro${p.n===1?'':'s'} (${p.med} medido${p.med===1?'':'s'})</small><small class="${p.estado==='perdido'?'err':env?'ok':'warn'}">${p.estado==='perdido'?'No se encontró en el celular':env?esc(env):'Guardado en el celular · falta mandárselo a Claude'}</small></div>${p.estado==='perdido'?'':`<div class="row"><button type="button" class="s" data-comp="${esc(p.id)}">Compartir</button><button type="button" class="s" data-guar="${esc(p.id)}">Guardar archivo</button></div>`}</li>`}).join(''):'<li class="mut">Todavía no has cargado datos.</li>';
+  const n=paqs.filter(p=>p.estado!=='perdido'&&!p.compartido&&!p.guardado).length;$('cargar').innerHTML='Cargar datos'+(n?` <span class="n">${n}</span>`:'');
+}
+let avT=0;function aviso(t){const a=$('aviso');a.textContent=t;a.hidden=false;clearTimeout(avT);avT=setTimeout(()=>{a.hidden=true},5000)}
+function pintarAjuste(){
+  $('ajusteChk').checked=st.ajuste!==false;
+  const el=$('ajusteTxt'),n=ladosUsables().length;
+  if(st.ajuste===false){el.className='msg mut';el.textContent='Apagado: el plano usa las medidas del plano de loteo.';return}
+  if(!n){el.className='msg mut';el.textContent='Cuando midas lados, las madrinas se acomodan a esas medidas y todo lo demás las sigue: puntos PRI y DIV, zonas y plantas.';return}
+  const mv=AJ?AJ.mov.filter(m=>m.d>=0.01).sort((a,b)=>b.d-a.d):[],mx=AJ?Math.max(0,...AJ.res.map(r=>Math.abs(r.r))):0,lejos=mv.some(m=>m.d>1);
+  el.className='msg '+(lejos||mx>0.1?'warn':'ok');
+  el.textContent=`Plano ajustado con ${n} lado${n>1?'s':''} medido${n>1?'s':''}. `+(mv.length?'Se movieron: '+mv.map(m=>m.k+' '+nf(m.d)+' m').join(', ')+'. ':'Las madrinas quedan donde dice el plano. ')+(mx>0.1?'Los lados no cuadran del todo entre sí (hasta '+nf(mx)+' m): revisa la medida más dudosa. ':'')+(lejos?'Más de 1 m es mucho: revisa esa madrina y sus lados.':'');
+}
+function pintarEstacas(){
+  const tb=$('estacas');
+  if(tb.contains(document.activeElement)&&tb.querySelector('input[data-ec]')){ESTC.forEach(c=>{const s=estacaEst(c),st2=tb.querySelector(`[data-est="${c}"]`),dc=tb.querySelector(`[data-edif="${c}"]`);
+    if(st2)st2.innerHTML=s.on?'<br>'+estTxt(c,s):'';
+    if(dc){dc.className='n '+(s.df==null?'':Math.abs(s.df)>estLim(c)?'err':'ok');dc.textContent=s.df==null?'':(s.df>0?'+':'')+nf(s.df)}});return}
+  $('estacas').innerHTML='<tr><th>Punto</th><th>Puesta</th><th>Comprobación (m)</th><th class="n">Dif.</th></tr>'+ESTC.map(c=>{const p=FIX[c],e=st.estacas[c]||{},s=estacaEst(c),por=c==='POR-01',esp=por?lpor():dist(FIX[c],FIX[COMP[c]]);
+    const est=estTxt(c,s);
+    return `<tr><td><b class="nw" style="color:var(--pri)">${c}</b><br><span class="mut">${por?'Poste del fin del portón (ya está). Márcalo y escribe el largo del portón.':esc(p.replanteo||p.nombre||'')}</span><span data-est="${c}">${est?'<br>'+est:''}</span></td><td><input type="checkbox" data-e="${c}" ${e.on?'checked':''} aria-label="${por?'Poste del portón marcado':'Estaca puesta en '+c}"></td><td><input data-ec="${c}" inputmode="decimal" value="${e.comp>0?String(e.comp).replace('.',','):''}" placeholder="≈ ${nf(esp)}" aria-label="${por?'Largo del portón desde MAD-05':'Distancia medida de '+c+' a '+COMP[c]}"><br><span class="mut">${por?'largo desde MAD-05':'hasta '+COMP[c]}</span></td><td data-edif="${c}" class="n ${s.df==null?'':Math.abs(s.df)>estLim(c)?'err':'ok'}">${s.df==null?'':(s.df>0?'+':'')+nf(s.df)}</td></tr>`}).join('');
+}
+
+/* ---------- pestañas y repintado ---------- */
+let tabAct='medir';
+function mostrarTab(t){tabAct=t;$('pMedir').hidden=t!=='medir';$('pVer').hidden=t!=='ver';$('tMedir').setAttribute('aria-selected',t==='medir');$('tVer').setAttribute('aria-selected',t==='ver');$('ficha').hidden=true;todo()}
+function todo(){
+  C=calcular();
+  if(tabAct==='medir'){opcionesRefs();if(metodo==='hil')opcionesHil();dibujar($('svgM'),'M');pintarOrden();pintarLista();pintarLados();pintarAjuste();pintarEstacas();pintarPaqs();previa()}
+  else{dibujar($('svgV'),'V');pintarVerTablas()}
+  estado();
+}
+
+/* ---------- eventos ---------- */
+$('especie').innerHTML=ESP.map(([g,l])=>(g?`<optgroup label="${esc(g)}">`:'')+l.map(([n])=>`<option>${esc(n)}</option>`).join('')+(g?'</optgroup>':'')).join('');$('especie').value='Mango';
+$('edad').innerHTML=EDAD.map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
+$('tMedir').onclick=()=>mostrarTab('medir');$('tVer').onclick=()=>mostrarTab('ver');
+$('especie').onchange=()=>{if(!editId){delete $('codigo').dataset.manual;$('codigo').value=''}vista()};
+$('esLote').onchange=()=>{if(!editId){delete $('codigo').dataset.manual;$('codigo').value=''}if($('esLote').checked&&!$('lote').value)$('lote').value=prefijo()+'-L1';vista()};
+$('lote').oninput=()=>{if(!editId&&!$('codigo').dataset.manual)$('codigo').value=sugerirCodigo();pintarInv()};
+$('otra').oninput=()=>{if(!editId&&!$('codigo').dataset.manual)$('codigo').value=sugerirCodigo()};
+$('codigo').oninput=()=>{$('codigo').dataset.manual='1';pintarInv()};
+$('invL').onclick=e=>{const b=e.target.closest('[data-inv]');if(!b||b.disabled)return;const c=b.dataset.inv;
+  if($('esLote').checked){$('lote').value=c;if(!$('codigo').dataset.manual)$('codigo').value=sugerirCodigo()}else{$('codigo').value=c;$('codigo').dataset.manual='1'}
+  pintarInv();if(!tent&&APX[c]){tent={x:APX[c].x,y:APX[c].y};aplicarSugerencia();previa();dibujar($('svgM'),'M')}};
+['r1','r2'].forEach(i=>$(i).onchange=()=>{refsManual=true;ladoSel=null;aplicarSugerencia();previa();dibujar($('svgM'),'M')});
+$('metodo').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;metodo=b.dataset.m;metodoManual=true;refsManual=false;ladoSel=null;elige=null;pintarElige();aplicarSugerencia();vista();previa();dibujar($('svgM'),'M')};
+$('hModo').onclick=e=>{const b=e.target.closest('[data-hm]');if(!b)return;hModo=b.dataset.hm;opcionesHil();previa();dibujar($('svgM'),'M')};
+['hA','hB','hL','hD'].forEach(i=>$(i).addEventListener('change',()=>{if(i==='hL'){hLManual=true;$('hL').dataset.v=$('hL').value}opcionesHil();previa();dibujar($('svgM'),'M')}));
+['hN','hP'].forEach(i=>$(i).addEventListener('input',()=>{previa();dibujar($('svgM'),'M')}));
+$('elegirBtn').onclick=()=>{elige=elige?null:(metodo==='hil'?'hA':'r1');pintarElige();dibujar($('svgM'),'M')};
+$('eligeTxt').onclick=e=>{if(e.target.id==='eligeNo'){elige=null;pintarElige();dibujar($('svgM'),'M')}};
+['d1','d2'].forEach(i=>$(i).addEventListener('input',()=>{previa();dibujar($('svgM'),'M')}));
+$('ladoBtn').onclick=()=>{const pv=previaCalc();if(pv&&pv.r&&pv.r.lado){ladoSel=pv.r.lado==='izq'?'der':'izq';previa();dibujar($('svgM'),'M')}};
+$('svgM').addEventListener('click',e=>{
+  if(elige){const o=cercano($('svgM'),e,'M',true);if(o)elegir(o);else aviso('Toca encima del punto: se agranda cuando estás cerca.');return}
+  tent=svgPunto($('svgM'),e);ladoSel=null;aplicarSugerencia();previa();dibujar($('svgM'),'M')});
+$('svgV').addEventListener('click',tocarVer);
+[['svgM','M'],['svgV','V']].forEach(([id,m])=>{const svg=$(id),solo=()=>m==='M'&&!!elige;
+  svg.addEventListener('pointerdown',e=>{ultTipo=e.pointerType||'mouse';if(ultTipo!=='mouse'&&(m==='V'||elige))resaltar(svg,cercano(svg,e,m,solo())||(m==='V'?null:null))});
+  svg.addEventListener('pointermove',e=>{if(e.pointerType!=='mouse')return;resaltar(svg,cercano(svg,e,m,solo())||(m==='V'&&selV?objetivos('V',false).find(o=>o.tipo===selV.tipo&&o.c===selV.c):null))});
+  svg.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')resaltar(svg,m==='V'&&selV?objetivos('V',false).find(o=>o.tipo===selV.tipo&&o.c===selV.c):null)});
+});
+$('cargar').onclick=pedirCarga;$('mNo').onclick=()=>{$('modal').hidden=true};$('mSi').onclick=confirmarCarga;
+$('modal').onclick=e=>{if(e.target.id==='modal')$('modal').hidden=true};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('modal').hidden)$('modal').hidden=true});
+$('ajusteChk').onchange=()=>{st.ajuste=$('ajusteChk').checked;st.ladosUpd=Date.now();marcar('__lados');todo()};
+$('estacas').addEventListener('change',e=>{const c=e.target.dataset.e||e.target.dataset.ec;if(!c)return;const o={...(st.estacas[c]||{})};
+  if(e.target.dataset.e){o.on=e.target.checked;if(o.on&&!o.fecha)o.fecha=hoy()}else{const v=num(e.target.value);o.comp=v>0?v:null}
+  o.upd=Date.now();st.estacas={...st.estacas,[c]:o};st.estacasUpd=Date.now();marcar('__estacas');todo()});
+$('foto').onchange=async()=>{const f=$('foto').files[0];if(!f)return;fotoNueva=await comprimir(f);fotoQuitada=false;$('fotoPrev').src=URL.createObjectURL(fotoNueva);$('fotoPrev').hidden=false;$('fotoQuitar').hidden=false;$('foto').value=''};
+$('fotoQuitar').onclick=()=>{fotoNueva=null;fotoQuitada=true;$('fotoPrev').hidden=true;$('fotoQuitar').hidden=true};
+$('fotoPrev').onerror=()=>{$('fotoPrev').hidden=true};
+$('guardar').onclick=guardar;$('cancelar').onclick=()=>{limpiar();todo();msg($('fmsg'),'mut','')};$('borrar').onclick=borrar;
+$('lista').onclick=e=>{const b=e.target.closest('[data-ed]');if(b)editar(b.dataset.ed)};
+$('orden').onclick=e=>{const b=e.target.closest('[data-o]');if(b)elegirPaso(+b.dataset.o)};
+$('lados').addEventListener('change',e=>{const k=e.target.dataset.l;if(!k)return;const v=num(e.target.value);if(v>0)st.lados[k]=v;else delete st.lados[k];st.ladosUpd=Date.now();marcar('__lados');todo()});
+$('capas').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;capas[b.dataset.c]=!capas[b.dataset.c];b.setAttribute('aria-pressed',capas[b.dataset.c]);dibujar($('svgV'),'V')};
+document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{const m=b.dataset.z[0],up=b.dataset.z[1]==='+';zoom[m]=up?Math.min(5,zoom[m]*1.5):Math.max(1,zoom[m]/1.5);dibujar($(m==='M'?'svgM':'svgV'),m)});
+$('fCerrar').onclick=()=>{$('ficha').hidden=true;selV=null;resaltar($('svgV'),null)};
+$('fCuerpo').onclick=e=>{const b=e.target.closest('[data-ed]');if(b){$('ficha').hidden=true;editar(b.dataset.ed);return}
+  const m=e.target.closest('[data-medir]');if(m){$('ficha').hidden=true;const c=m.dataset.medir;const o=ORDEN.findIndex(o=>(o.codes||[]).includes(c)||(o.pre&&c.startsWith(o.pre+'-')));mostrarTab('medir');if(o>=0)elegirPaso(o);else{limpiar();tent={x:APX[c].x,y:APX[c].y};$('codigo').value=c;$('codigo').dataset.manual='1';aplicarSugerencia();todo()}}};
+$('copiarCsv').onclick=()=>copiar(csv());
+$('copiarJson').onclick=()=>copiar(JSON.stringify({app:'villa-laura',version:VERSION,geometria:G.version,exportado:new Date().toISOString(),pts:st.pts,lados:st.lados,ladosUpd:st.ladosUpd,ajuste:st.ajuste!==false,estacas:st.estacas,estacasUpd:st.estacasUpd}));
+$('importarBtn').onclick=importar;
+window.addEventListener('online',()=>{estado();sync()});window.addEventListener('offline',estado);
+const ro=new ResizeObserver(()=>{if(tabAct==='medir')dibujar($('svgM'),'M');else dibujar($('svgV'),'V')});ro.observe($('mapaM'));ro.observe($('mapaV'));
+/* ---------- app instalable: los paquetes, las fotos y los respaldos viajan como archivos ---------- */
+let pdb=null;
+const pdbListo=new Promise(r=>{try{const q=indexedDB.open('vl-paquetes',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>{pdb=q.result;r(pdb)};q.onerror=()=>r(null)}catch(e){r(null)}});
+const paqOp=(modo,fn)=>new Promise(r=>{if(!pdb)return r(undefined);try{const t=pdb.transaction('p',modo),q=fn(t.objectStore('p'));t.oncomplete=()=>r(q.result);t.onerror=t.onabort=()=>r(undefined)}catch(e){r(undefined)}});
+/* el paquete queda fijo en el celular: primero en IndexedDB; si falla, en localStorage; si tampoco, en memoria */
+async function paqGuardar(id,data){
+  await pdbListo;if(await paqOp('readwrite',s=>s.put(data,id))!==undefined)return 'idb';
+  try{localStorage.setItem('vl-paq-'+id,JSON.stringify(data));return 'local'}catch(e){memPaq[id]=data;return 'mem'}
+}
+async function paqLeer(id){
+  await pdbListo;const d=await paqOp('readonly',s=>s.get(id));if(d)return d;if(memPaq[id])return memPaq[id];
+  try{return JSON.parse(localStorage.getItem('vl-paq-'+id)||'null')}catch(e){return null}
+}
+function bajar(nombre,cont,tipo){const u=URL.createObjectURL(cont instanceof Blob?cont:new Blob([cont],{type:tipo})),a=document.createElement('a');a.href=u;a.download=nombre;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+const puedeCompartir=fs=>{try{return !!(navigator.share&&navigator.canShare&&navigator.canShare({files:fs}))}catch(e){return false}};
+async function paqTexto(m){
+  const d=await paqLeer(m.id);
+  if(!d){m.estado='perdido';guardarPaqs();pintarPaqs();estado();aviso('No encontré ese paquete en el celular.');return null}
+  return JSON.stringify(d);
+}
+/* Chrome no deja compartir archivos .json: se comparte como .txt (el contenido es el mismo) */
+async function compartirPaq(m){
+  const t=await paqTexto(m);if(t==null)return;
+  const f=new File([t],m.nombre+'.txt',{type:'text/plain'});
+  if(!puedeCompartir([f])){aviso('Este navegador no deja compartir archivos: lo guardo en Descargas.');return guardarPaq(m,t)}
+  try{await navigator.share({files:[f],title:m.nombre});m.compartido=Date.now();guardarPaqs();pintarPaqs();estado();aviso('Listo. Si no lo mandaste al chat del proyecto, pásalo allá para que Claude lo lea.')}
+  catch(e){if(!e||e.name!=='AbortError')aviso('No se pudo compartir. Usa «Guardar archivo».')}
+}
+async function guardarPaq(m,t){
+  if(t==null)t=await paqTexto(m);if(t==null)return;
+  bajar(m.nombre+'.json',t,'application/json');m.guardado=Date.now();guardarPaqs();pintarPaqs();estado();
+  aviso('Guardado en Descargas como «'+m.nombre+'.json». Adjúntalo en el chat del proyecto.');
+}
+/* fotos: van aparte, con el código del registro como nombre; solo las que no se han compartido */
+const FKEY='vl-fotos-compartidas';
+const fotosComp=()=>{try{return JSON.parse(localStorage.getItem(FKEY)||'{}')||{}}catch(e){return {}}};
+async function fotosNuevas(){
+  const env=fotosComp(),out=[];
+  for(const p of vivos()){if(!p.fotoPend)continue;const b=await fotoGet(p.id);if(!b||env[p.id]===b.size)continue;out.push({p,b})}
+  return out;
+}
+async function pintarFotosBtn(){const b=$('fotosBtn');if(!b)return;const n=(await fotosNuevas()).length;b.hidden=!n;b.textContent='Compartir fotos nuevas ('+n+')'}
+async function compartirFotos(){
+  const fs=await fotosNuevas();if(!fs.length){pintarFotosBtn();return aviso('No hay fotos nuevas para compartir.')}
+  const files=fs.map(({p,b})=>new File([b],p.codigo+'.jpg',{type:b.type||'image/jpeg'}));
+  if(!puedeCompartir(files))return aviso('Este navegador no deja compartir fotos desde aquí.');
+  try{await navigator.share({files});const env=fotosComp();fs.forEach(({p,b})=>{env[p.id]=b.size});try{localStorage.setItem(FKEY,JSON.stringify(env))}catch(e){}
+    pintarFotosBtn();aviso(fs.length===1?'1 foto compartida.':fs.length+' fotos compartidas.')}
+  catch(e){if(!e||e.name!=='AbortError')aviso('No se pudieron compartir las fotos.')}
+}
+$('paqL').onclick=e=>{const b=e.target.closest('[data-comp],[data-guar]');if(!b)return;const m=paqs.find(p=>p.id===(b.dataset.comp||b.dataset.guar));if(!m)return;if(b.dataset.comp)compartirPaq(m);else guardarPaq(m)};
+$('fotosBtn').onclick=compartirFotos;
+$('paqSec').addEventListener('toggle',()=>{if($('paqSec').open)pintarFotosBtn()});
+
+/* recuperar desde un paquete (archivo .json o .txt) o desde un respaldo completo */
+function importarDatos(d){
+  const out=$('imsg');
+  if(d&&d.tipo==='plano-datos'){msg(out,'warn','Ese es el archivo de la parcela: ábrelo en «Cambiar archivo de la parcela».');return false}
+  let pts=null,lad=null,est=null,ladU=0,estU=0,aj=null;
+  if(d&&d.pts&&typeof d.pts==='object'){pts=d.pts;lad=d.lados;ladU=d.ladosUpd||0;est=d.estacas;estU=d.estacasUpd||0;aj=d.ajuste}
+  else if(d&&Array.isArray(d.registros)&&d.sello){
+    if(d.partes>0&&!d.registros.length){msg(out,'err','Ese paquete viene en partes y aquí no se puede abrir.');return false}
+    pts={};d.registros.forEach(r=>{if(r&&r.id){const o={...r};delete o.calc;pts[r.id]=o}});
+    lad=d.lados;est=d.estacas;ladU=estU=Date.parse(d.creado)||1;
+  }
+  else{msg(out,'err','Eso no es un paquete ni un respaldo de esta app.');return false}
+  let n=0;
+  for(const id in pts){const r=pts[id],l=st.pts[id];if(!r||!r.id||r.id!==id)continue;if(!l||(r.upd||0)>(l.upd||0)){st.pts[id]={...r,fotoPend:!!(l&&l.fotoPend)};n++}}
+  const extra=[];
+  if(lad&&typeof lad==='object'&&Object.keys(lad).length&&ladU>(st.ladosUpd||0)){st.lados={...lad};st.ladosUpd=ladU;if(aj!=null)st.ajuste=aj!==false;extra.push('los lados')}
+  if(est&&typeof est==='object'&&Object.keys(est).length&&estU>(st.estacasUpd||0)){st.estacas=JSON.parse(JSON.stringify(est));st.estacasUpd=estU;extra.push('las estacas')}
+  guardarLocal();todo();
+  msg(out,'ok','Recuperé '+n+' registro'+(n===1?'':'s')+(extra.length?' y '+extra.join(' y '):'')+'.'+(n||extra.length?'':' Lo que ya tenías era igual o más nuevo.'));
+  return true;
+}
+$('abrirArch').onchange=async()=>{const f=$('abrirArch').files[0];$('abrirArch').value='';if(!f)return;
+  let d;try{d=JSON.parse(await f.text())}catch(e){return msg($('imsg'),'err','No pude leer ese archivo.')}
+  importarDatos(d)};
+
+/* archivo de la parcela (geometría e inventario, privado) */
+function pintarParcela(){
+  const d=OPC.datos||{},f=d.creado?new Date(d.creado).toLocaleDateString('es-CO',{day:'numeric',month:'short',year:'numeric'}):'';
+  $('parcelaTxt').textContent='«'+OPC.titulo+'», geometría '+(G.version||'sin versión')+(f?', archivo del '+f:'')+'.';
+  $('acerca').textContent='App instalable · versión '+VERSION+' ('+OPC.build+') · Autor: NDJBG.';
+}
+$('parcelaArch').onchange=async()=>{const f=$('parcelaArch').files[0];$('parcelaArch').value='';if(!f)return;
+  let d;try{d=JSON.parse(await f.text())}catch(e){return msg($('pmsg'),'err','No pude leer ese archivo.')}
+  if(!d||d.tipo!=='plano-datos')return msg($('pmsg'),'err','Ese no es el archivo de la parcela.');
+  const act=OPC.datos||{};if((d.creado||'')<(act.creado||''))return msg($('pmsg'),'warn','Ese archivo es más viejo que el que ya tienes: no lo cambié.');
+  const e=OPC.cambiarParcela(d);if(e)msg($('pmsg'),'err',e)};
+pintarParcela();
+
+pintarCapas();pintarLeyenda();$('fecha').value=hoy();C=calcular();limpiar();todo();pintarPaqs();
+(async()=>{idb=await abrirIdb();pintarLista()})();
+estado();
+}
+</script>
+<script>
+/* Arranque de la app instalable: lee los datos privados de la parcela guardados en este celular
+   (o los recibe de un enlace #datos=… o de un archivo), inicia la app y maneja las versiones nuevas. */
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const DKEY='vl-parcela',BUILD='f17553c5';
+const valido=d=>!!(d&&d.tipo==='plano-datos'&&d.formato===1&&typeof d.titulo==='string'&&d.geometria&&d.geometria.puntos&&
+  Array.isArray(d.geometria.zonas)&&Array.isArray(d.geometria.perimetro)&&Array.isArray(d.geometria.lineas)&&Array.isArray(d.inventario));
+const leer=()=>{try{const d=JSON.parse(localStorage.getItem(DKEY)||'null');return valido(d)?d:null}catch(e){return null}};
+const guardar=d=>{try{localStorage.setItem(DKEY,JSON.stringify(d));return true}catch(e){return false}};
+const fecha=s=>{const t=Date.parse(s||'');return isFinite(t)?new Date(t).toLocaleString('es-CO',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:false}):'sin fecha'};
+async function desdeEnlace(s){
+  s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';
+  const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+  const txt=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate'))).text();
+  return JSON.parse(txt);
+}
+function msg(t,cl){const m=$('iniMsg');m.className='msg '+(cl||'');m.textContent=t||''}
+function pantalla(t,cl){document.body.classList.add('sin-datos');$('inicio').hidden=false;$('iniConf').hidden=true;$('iniBtns').hidden=false;msg(t,cl)}
+let corriendo=false;
+function avisar(nota){if(nota)setTimeout(()=>{const a=$('aviso');if(a){a.textContent=nota;a.hidden=false;setTimeout(()=>{a.hidden=true},6000)}},400)}
+function recargar(nota){try{sessionStorage.setItem('vl-nota',nota||'')}catch(e){}location.reload()}
+function volver(nota){$('inicio').hidden=true;$('iniConf').hidden=true;$('iniBtns').hidden=false;document.body.classList.remove('sin-datos');avisar(nota)}
+/* sigue con unos datos: si la app ya corre, solo vuelve a ella */
+function seguir(d,nota){if(corriendo)volver(nota);else arrancar(d,nota)}
+function arrancar(d,nota){
+  if(corriendo)return;corriendo=true;
+  document.title=d.titulo;$('titulo').textContent=d.titulo;
+  $('inicio').hidden=true;document.body.classList.remove('sin-datos');
+  try{iniciarApp(d.geometria,d.inventario,{titulo:d.titulo,datos:d,build:BUILD,cambiarParcela})}
+  catch(e){corriendo=false;pantalla('No pude abrir los datos de la parcela ('+(e&&e.message||e)+'). Elige otro archivo o pide uno nuevo en el chat.','err');return}
+  avisar(nota);
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(p=>p||navigator.storage.persist()).catch(()=>{});
+}
+/* desde la app: archivo nuevo de la parcela; los registros, lados, estacas y paquetes no se tocan */
+function cambiarParcela(d){
+  if(!valido(d))return 'Ese archivo no es el de la parcela.';
+  if(!guardar(d))return 'No se pudo guardar en el celular.';
+  recargar('Datos de la parcela actualizados.');return '';
+}
+/* el enlace trae datos distintos a los que ya hay: se pregunta antes de cambiarlos */
+function preguntar(act,nue){
+  document.body.classList.add('sin-datos');$('inicio').hidden=false;$('iniBtns').hidden=true;$('iniConf').hidden=false;
+  $('iniTit').textContent='Datos nuevos de la parcela';
+  $('iniTxt').textContent='El enlace trae los datos de «'+nue.titulo+'» del '+fecha(nue.creado)+' (geometría '+(nue.geometria.version||'?')+'). Ahora tienes los del '+fecha(act.creado)+'. Tus registros, lados, estacas y paquetes no se tocan.';
+  msg('');
+  $('iniSi').onclick=()=>{if(!guardar(nue))return msg('No hay espacio en el celular para guardar los datos.','err');if(corriendo)recargar('Datos de la parcela actualizados.');else arrancar(nue,'Datos de la parcela actualizados.')};
+  $('iniNo').onclick=()=>seguir(act,'Sigues con los datos que tenías.');
+}
+/* enlace #datos=…: llega al abrir la app o con la app ya abierta (el celular solo cambia el final de la dirección) */
+async function enlace(){
+  const h=location.hash;if(!/^#datos=/.test(h))return false;
+  history.replaceState(null,'',location.pathname+location.search);
+  const d=leer();let n=null;try{n=await desdeEnlace(h.slice(7))}catch(e){n=null}
+  if(!valido(n)){if(!d)pantalla('El enlace de datos está incompleto o dañado. Pide otro en el chat.','err');else seguir(d,'El enlace de datos estaba dañado: sigues con los datos que tenías.');return true}
+  if(!d){if(!guardar(n))pantalla('No hay espacio en el celular para guardar los datos.','err');else arrancar(n,'Datos de la parcela cargados.');return true}
+  if(JSON.stringify(n)===JSON.stringify(d))seguir(d,'Esos datos ya estaban cargados.');
+  else if((n.creado||'')<(d.creado||''))seguir(d,'Ese enlace trae datos más viejos que los que ya tienes: no los cambié.');
+  else preguntar(d,n);
+  return true;
+}
+async function principal(){
+  let nota='';try{nota=sessionStorage.getItem('vl-nota')||'';sessionStorage.removeItem('vl-nota')}catch(e){}
+  if(await enlace())return;
+  const d=leer();if(d)arrancar(d,nota);else pantalla('');
+}
+window.addEventListener('hashchange',()=>{enlace()});
+$('iniArch').onchange=async()=>{const f=$('iniArch').files[0];$('iniArch').value='';if(!f)return;
+  let d;try{d=JSON.parse(await f.text())}catch(e){return msg('No pude leer ese archivo.','err')}
+  if(!valido(d))return msg(d&&(d.registros||d.pts)?'Ese archivo es un paquete o un respaldo. Primero abre el archivo de la parcela; después lo recuperas en «Respaldo».':'Ese archivo no es el de la parcela.','err');
+  if(!guardar(d))return msg('No hay espacio en el celular para guardar los datos.','err');
+  arrancar(d,'Datos de la parcela cargados.')};
+/* botón «Instalar»: Chrome avisa que se puede instalar y la app muestra su propio botón */
+let pedirInst=null;
+const instalada=()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}};
+const verInst=v=>{$('instalar').hidden=!v;$('iniInstalar').hidden=!v};
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();pedirInst=e;verInst(!instalada())});
+window.addEventListener('appinstalled',()=>{pedirInst=null;verInst(false);avisar('App instalada: búscala como «Villa Laura» en tus aplicaciones.')});
+async function instalar(){const e=pedirInst;if(!e)return verInst(false);pedirInst=null;verInst(false);
+  try{await e.prompt();const r=await e.userChoice;if(!r||r.outcome!=='accepted')avisar('Puedes instalarla cuando quieras desde el menú ⋮ de Chrome: «Instalar aplicación».')}catch(x){}}
+$('instalarBtn').onclick=instalar;$('iniInstalarBtn').onclick=instalar;
+/* service worker: la app abre sin señal y avisa cuando hay una versión nueva */
+if('serviceWorker' in navigator){
+  let pidio=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(pidio)location.reload()});
+  const registrar=()=>navigator.serviceWorker.register('sw.js').then(reg=>{
+    const avisar=()=>{if(reg.waiting&&navigator.serviceWorker.controller)$('nueva').hidden=false};
+    avisar();
+    reg.addEventListener('updatefound',()=>{const w=reg.installing;if(w)w.addEventListener('statechange',()=>{if(w.state==='installed')avisar()})});
+    const revisar=()=>{if(navigator.onLine!==false)reg.update().catch(()=>{})};
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisar()});
+    window.addEventListener('online',revisar);
+    $('nuevaBtn').onclick=()=>{if(!reg.waiting)return location.reload();pidio=true;reg.waiting.postMessage('actualizar')};
+  }).catch(()=>{});
+  if(document.readyState==='complete')registrar();else window.addEventListener('load',registrar);
+}
+principal();
+})();
+</script>
+</body>
+</html>
