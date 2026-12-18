@@ -1,6 +1,6 @@
 /* Service worker de la app instalable: guarda la app en el celular para que abra sin señal.
    Solo guarda los archivos de la app; los datos de la parcela y las medidas viven en el almacenamiento de la página. */
-const VERSION='a42d8d2a';
+const VERSION='f30bd263';
 const CACHE='plano-'+VERSION;
 const ARCHIVOS=["./", "./index.html", "./fonts/archivo-latin.woff2", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-192.png", "./icons/icon-maskable-512.png", "./manifest.webmanifest"];
 self.addEventListener('install',e=>{

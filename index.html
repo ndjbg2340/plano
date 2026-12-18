@@ -231,7 +231,7 @@ label.btn.p{background:var(--g);border-color:var(--g);color:#fff}
 
 <details id="paqSec">
 <summary>Paquetes cargados (<span id="nPaq">0</span>)</summary>
-<p class="mut">Cada vez que tocas «Cargar datos» se crea un paquete nuevo con todo lo que hay hasta ese momento, con fecha y hora en el nombre. Ninguno reemplaza a otro. Quedan guardados en este celular. Para que Claude los lea, toca «Compartir» y mándalo al chat del proyecto, o «Guardar archivo» y adjúntalo allá. Las fotos van aparte.</p>
+<p class="mut">Cada vez que tocas «Cargar datos» se crea un paquete nuevo con todo lo que hay hasta ese momento, con fecha y hora en el nombre. Ninguno reemplaza a otro. Quedan guardados en este celular. Para que Claude los lea, toca «Compartir» y mándalo al chat del proyecto: van el paquete y las fotos juntos. Puedes compartir el mismo paquete las veces que quieras. «Guardar archivo» baja solo el paquete.</p>
 <ul class="lst" id="paqL"></ul>
 <div class="row" style="margin-top:8px"><button type="button" class="s" id="fotosBtn" hidden>Compartir fotos nuevas</button></div>
 </details>
@@ -1307,7 +1307,9 @@ async function compartirPaq(m){
   const t=await paqTexto(m);if(t==null)return;
   const f=new File([t],m.nombre+'.txt',{type:'text/plain'});
   if(!puedeCompartir([f])){aviso('Este navegador no deja compartir archivos: lo guardo en Descargas.');return guardarPaq(m,t)}
-  try{await navigator.share({files:[f],title:m.nombre});m.compartido=Date.now();guardarPaqs();pintarPaqs();estado();aviso('Listo. Si no lo mandaste al chat del proyecto, pásalo allá para que Claude lo lea.')}
+  const fs=await fotosTodas(),ff=fs.map(({p,b})=>new File([b],p.codigo+'.jpg',{type:b.type||'image/jpeg'}));
+  const files=ff.length&&puedeCompartir([f,...ff])?[f,...ff]:[f];
+  try{await navigator.share({files,title:m.nombre});if(files.length>1)marcarFotos(fs);m.compartido=Date.now();guardarPaqs();pintarPaqs();estado();aviso((files.length>1?'Paquete y '+(files.length-1)+' fotos listos. ':'')+'Si no lo mandaste al chat del proyecto, puedes volver a compartirlo cuando quieras.')}
   catch(e){if(!e||e.name!=='AbortError')aviso('No se pudo compartir. Usa «Guardar archivo».')}
 }
 async function guardarPaq(m,t){
@@ -1318,18 +1320,19 @@ async function guardarPaq(m,t){
 /* fotos: van aparte, con el código del registro como nombre; solo las que no se han compartido */
 const FKEY='vl-fotos-compartidas';
 const fotosComp=()=>{try{return JSON.parse(localStorage.getItem(FKEY)||'{}')||{}}catch(e){return {}}};
+async function fotosTodas(){const out=[];for(const p of vivos()){if(!p.fotoPend)continue;const b=await fotoGet(p.id);if(b)out.push({p,b})}return out}
+function marcarFotos(fs){const env=fotosComp();fs.forEach(({p,b})=>{env[p.id]=b.size});try{localStorage.setItem(FKEY,JSON.stringify(env))}catch(e){}pintarFotosBtn()}
 async function fotosNuevas(){
   const env=fotosComp(),out=[];
   for(const p of vivos()){if(!p.fotoPend)continue;const b=await fotoGet(p.id);if(!b||env[p.id]===b.size)continue;out.push({p,b})}
   return out;
 }
-async function pintarFotosBtn(){const b=$('fotosBtn');if(!b)return;const n=(await fotosNuevas()).length;b.hidden=false;b.textContent='Compartir fotos nuevas ('+n+')'}
+async function pintarFotosBtn(){const b=$('fotosBtn');if(!b)return;const n=(await fotosNuevas()).length,tt=(await fotosTodas()).length;b.hidden=false;b.textContent=n?'Compartir fotos nuevas ('+n+')':'Compartir todas las fotos ('+tt+')'}
 async function compartirFotos(){
-  const fs=await fotosNuevas();if(!fs.length){pintarFotosBtn();const pend=vivos().filter(p=>p.fotoPend).length;return aviso(pend?'Hay '+pend+' registros con foto, pero la app no las encuentra guardadas en este celular. Mándalas desde la galería al chat, con el código de cada una.':'No hay fotos nuevas para compartir.')}
+  let fs=await fotosNuevas();if(!fs.length)fs=await fotosTodas();if(!fs.length){pintarFotosBtn();const pend=vivos().filter(p=>p.fotoPend).length;return aviso(pend?'Hay '+pend+' registros con foto, pero la app no las encuentra guardadas en este celular. Mándalas desde la galería al chat, con el código de cada una.':'No hay fotos nuevas para compartir.')}
   const files=fs.map(({p,b})=>new File([b],p.codigo+'.jpg',{type:b.type||'image/jpeg'}));
   if(!puedeCompartir(files))return aviso('Este navegador no deja compartir fotos desde aquí.');
-  try{await navigator.share({files});const env=fotosComp();fs.forEach(({p,b})=>{env[p.id]=b.size});try{localStorage.setItem(FKEY,JSON.stringify(env))}catch(e){}
-    pintarFotosBtn();aviso(fs.length===1?'1 foto compartida.':fs.length+' fotos compartidas.')}
+  try{await navigator.share({files});marcarFotos(fs);aviso(fs.length===1?'1 foto compartida.':fs.length+' fotos compartidas.')}
   catch(e){if(!e||e.name!=='AbortError')aviso('No se pudieron compartir las fotos.')}
 }
 $('paqL').onclick=e=>{const b=e.target.closest('[data-comp],[data-guar]');if(!b)return;const m=paqs.find(p=>p.id===(b.dataset.comp||b.dataset.guar));if(!m)return;if(b.dataset.comp)compartirPaq(m);else guardarPaq(m)};
@@ -1386,7 +1389,7 @@ estado();
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
-const DKEY='vl-parcela',BUILD='a42d8d2a';
+const DKEY='vl-parcela',BUILD='f30bd263';
 const valido=d=>!!(d&&d.tipo==='plano-datos'&&d.formato===1&&typeof d.titulo==='string'&&d.geometria&&d.geometria.puntos&&
   Array.isArray(d.geometria.zonas)&&Array.isArray(d.geometria.perimetro)&&Array.isArray(d.geometria.lineas)&&Array.isArray(d.inventario));
 const leer=()=>{try{const d=JSON.parse(localStorage.getItem(DKEY)||'null');return valido(d)?d:null}catch(e){return null}};
