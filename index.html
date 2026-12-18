@@ -167,6 +167,7 @@ label.btn.p{background:var(--g);border-color:var(--g);color:#fff}
 </div>
 <div class="g2" id="plantaF">
 <div class="f"><label for="edad">Edad aproximada</label><select id="edad"></select></div>
+<div class="f" id="radioF" hidden><label for="radio">Radio del pozo séptico (m)</label><input id="radio" inputmode="decimal" autocomplete="off" placeholder="Del centro de la tapa al borde"></div>
 <div class="f" id="cantF"><label for="cant">Cantidad de matas</label><input id="cant" inputmode="numeric" value="1" autocomplete="off"></div>
 </div>
 
@@ -261,7 +262,7 @@ label.btn.p{background:var(--g);border-color:var(--g);color:#fff}
 <div class="chips" id="capas"></div>
 <div class="row" style="margin:8px 0"><button type="button" class="s" data-z="V+">Acercar</button><button type="button" class="s" data-z="V-">Alejar</button><span class="mut">Toca un punto, una planta o una zona para ver su ficha. Acerca para ver todas las cotas.</span></div>
 <div class="mapa" id="mapaV" style="max-height:78vh"><svg id="svgV" role="img" aria-label="Plano completo de la parcela con cotas, zonas, referencias y plantas"></svg></div>
-<p class="mut">Linderos y áreas: plano de loteo, ajustado a sus medidas oficiales. Gris: ubicación aproximada del bosquejo, falta medir. Norte arriba, como en el plano de loteo.</p>
+<p class="mut">Linderos y áreas: plano de loteo, ajustado a sus medidas oficiales. Gris: ubicación aproximada del bosquejo, falta medir. El plano está girado para que el frente (la cerca del portón) quede horizontal: la flecha N marca el norte.</p>
 </section>
 <section>
 <h2>Zonas</h2>
@@ -301,7 +302,7 @@ const cmpC=(a,b)=>String(a).localeCompare(String(b),'es',{numeric:true});
 /* ---------- datos fijos del plano ---------- */
 const FIX={};for(const k in G.puntos)FIX[k]=G.puntos[k];
 const PLAN={};for(const k in FIX)PLAN[k]={x:FIX[k].x,y:FIX[k].y};
-const VERSION='3.4.1';
+const VERSION='3.5';
 const MADS=Object.keys(FIX).filter(k=>FIX[k].tipo==='madrina').sort(cmpC);
 const PER=G.perimetro.map(k=>FIX[k]);
 const LIN=G.lineas;
@@ -332,7 +333,7 @@ const ESP=[
  ['Árboles y frutales',[['Árbol grande (por identificar)','ARB'],['Totumo','TOT'],['Almendro','ALM'],['Mango','MAN'],['Cítrico (limón, naranja…)','CIT'],['Plátano','PLA'],['Coco','COC'],['Ciruela','CIR'],['Piña','PIN'],['Frutal por identificar','FRU'],['Nim','NIM'],['Palma','PAL'],['Cerca viva','CER']]],
  ['Cultivos y huerta',[['Yuca','YUC'],['Patilla','PAT'],['Melón','MEL'],['Caupí','CAU'],['Ají','AJI'],['Sábila','SAB'],['Semillero','SEM']]],
  ['Otras plantas',[['Cactus','CAC'],['Ornamental','ORN'],['Plántulas del muro','MUR'],['Por identificar','PID']]],
- ['Referencias',[['Esquina de la casa','CAS'],['Pozo séptico','PSE'],['Pozo de agua','POZ'],['Depósito','DEP'],['Portón','POR'],['Poste de luz','POS'],['Caseta de ladrillo','CSL']]],
+ ['Referencias',[['Esquina de la casa','CAS'],['Pozo séptico','PSE'],['Pozo de agua','POZ'],['Depósito','DEP'],['Portón','POR'],['Poste de luz','POS'],['Caseta de ladrillo','CSL'],['Poste de cerca','PST']]],
  ['',[['Otra…','']]]];
 const ESPF=ESP.flatMap(([g,l])=>l.map(([n,p])=>({n,p,g})));
 const CULT=['Yuca','Patilla','Melón','Caupí','Ají','Plátano','Piña'];
@@ -342,12 +343,17 @@ const esLoteCod=c=>/-L\d+$/.test(c);
 const APX={};G.aprox.puntos.forEach(p=>APX[p.codigo]=p);
 G.aprox.casa.esquinas.forEach((c,i)=>APX[c]={codigo:c,nombre:'Esquina de la casa',x:G.aprox.casa.poligono[i][0],y:G.aprox.casa.poligono[i][1]});
 const ORDEN=[
- {t:'Lados del lindero',d:'De madrina a madrina',lados:true},
- {t:'Esquinas de la casa',d:'CAS-01 noroeste y CAS-04 suroeste: desde la cerca oeste, con ángulo recto. CAS-03 sureste: desde MAD-05 o POR-01 y MAD-04. CAS-02 noreste: desde CAS-01 y CAS-03, a lo largo de las paredes',esp:'Esquina de la casa',codes:['CAS-01','CAS-04','CAS-03','CAS-02']},
- {t:'Pozo séptico',d:'Centro de la tapa',esp:'Pozo séptico',codes:['PSE-01']},
+ {t:'Lados del lindero',d:'De madrina a madrina (ya medidos el 16-dic)',lados:true},
+ {t:'Medidas sueltas (casa y esquina)',d:'Las 4 paredes de la casa por fuera, la prueba 3-4-5 en MAD-05, DIV-S a PRI-01 y DIV-S a MAD-04. Se escriben en «Lados del lindero», abajo, en «Otras medidas»',extras:true},
+ {t:'Corregir CAS-04',d:'Abre CAS-04 en Registros, toca Editar y mídela desde CAS-01 y CAS-03, a lo largo de las paredes (MAD-05 y MAD-06 quedan en línea con ella)',fix:'CAS-04'},
+ {t:'Pozo séptico',d:'Centro de la tapa y su radio',esp:'Pozo séptico',codes:['PSE-01']},
  {t:'Totumo',d:'Centro del tronco',esp:'Totumo',codes:['TOT-01']},
  {t:'Pozo de agua y depósito',d:'Centro del tubo amarillo y del barril',esp:'Pozo de agua',codes:['POZ-01','DEP-01']},
+ {t:'Postes de cerca',d:'Postes que sirvan de referencia: uno por registro, desde dos madrinas',esp:'Poste de cerca',pre:'PST',min:2},
  {t:'Árboles grandes',d:'Centro del tronco: ARB-01 (antes «cangle») y ARB-02, el de tronco claro de al lado',esp:'Árbol grande (por identificar)',codes:['ARB-01','ARB-02']},
+ {t:'Almendro',d:'Zona Pozo, centro del tronco',esp:'Almendro',codes:['ALM-01']},
+ {t:'Mangos',d:'Zona Pozo, centro del tronco',esp:'Mango',codes:['MAN-01','MAN-02','MAN-03']},
+ {t:'Ciruelas',d:'Zona Pozo, centro del tronco',esp:'Ciruela',codes:['CIR-01','CIR-02']},
  {t:'Plátanos',d:'Una mata por registro; elige en «Del inventario» cuál es',esp:'Plátano',pre:'PLA',min:1},
  {t:'Ajíes',d:'Una mata o un grupo con su cantidad',esp:'Ají',pre:'AJI',min:1},
  {t:'Yucal',d:'E1 noroeste, E2 noreste, E3 sureste, E4 suroeste; y el conteo de matas',esp:'Yuca',lote:'YUC-L1',min:4}];
@@ -440,6 +446,13 @@ function perp(A,B,s,h,lado,t){
   return {p,alt:c[l==='izq'?'der':'izq'],lado:l,av,base:{x:bx,y:by}};
 }
 const medir=(m,A,B,d1,d2,lado,t)=>m==='perp'?perp(A,B,d1,d2,lado,t):trilat(A,B,d1,d2,lado,t);
+/* medidas sueltas: se guardan con los lados y van en el paquete, pero no mueven el plano */
+const EXTRAS=[['CAS-01','CAS-02','Pared norte de la casa, por fuera'],['CAS-02','CAS-03','Pared este de la casa'],['CAS-03','CAS-04','Pared del frente de la casa'],['CAS-04','CAS-01','Pared oeste de la casa'],
+ ['ESQ','MAD-05','Esquina de MAD-05, prueba 3-4-5: 3 m por la cerca oeste, 4 m por la del frente; diagonal entre las marcas (5,00 = recta)'],
+ ['DIV-S','PRI-01','De DIV-S a PRI-01 (estaca a 17,84 m de MAD-01 hacia MAD-04)'],['DIV-S','MAD-04','De DIV-S a MAD-04 (no cruza la casa)'],['MAD-02','MAD-04','Diagonal de MAD-02 a MAD-04 (si el yucal deja pasar la cinta)']]
+ .map(([a,b,n])=>({a,b,n,k:'x:'+a+'|'+b}));
+function extraPlan(x){if(x.a==='ESQ'){const P=FIX['MAD-05'],A=FIX['MAD-06'],B=FIX['MAD-04'],u=Math.atan2(A.y-P.y,A.x-P.x)-Math.atan2(B.y-P.y,B.x-P.x);return Math.sqrt(25-24*Math.cos(u))}
+  const A=FIX[x.a]||C.pos[x.a],B=FIX[x.b]||C.pos[x.b];return A&&B?dist(A,B):null}
 const ladosUsables=()=>LADOS.filter(l=>st.lados[l.k]>0).map(l=>({...l,d:st.lados[l.k],dif:st.lados[l.k]-(l.of||l.plan)})).filter(l=>Math.abs(l.dif)<=3);
 function ajustar(){ajustar0();porton()}
 /* el poste del portón queda sobre la cerca MAD-05 → MAD-04, a la distancia medida */
@@ -471,7 +484,7 @@ function ajustar0(){
   AJ={mov:MADS.map(k=>({k,d:dist(FIX[k],PLAN[k])})),res:obs.map(o=>({...o,r:dist(FIX[o.a],FIX[o.b])-o.d}))};
 }
 const lpor=()=>dist(PLAN['POR-01'],PLAN['MAD-05']),estLim=c=>c==='POR-01'?1:0.3;
-function estacaEst(c){const e=(st.estacas||{})[c];if(ESTC.includes(c)&&FIX[c]&&FIX[c].fisico&&!(e&&e.on&&e.comp>0))return {on:true,esp:dist(FIX[c],FIX[COMP[c]]),ok:true,sin:true,fis:true};if(!ESTC.includes(c)||!e||!e.on)return {on:false};
+function estacaEst(c){const e=(st.estacas||{})[c];if(ESTC.includes(c)&&FIX[c]&&(FIX[c].fisico||FIX[c].fijo)&&!(e&&e.on&&e.comp>0))return {on:true,esp:dist(FIX[c],FIX[COMP[c]]),ok:true,sin:true,fis:!!FIX[c].fisico,fijo:!FIX[c].fisico};if(!ESTC.includes(c)||!e||!e.on)return {on:false};
   if(c==='POR-01'){const esp=lpor();if(e.comp>0){const df=e.comp-esp;return {on:true,esp,df,ok:Math.abs(df)<=1,por:true}}return {on:true,esp,ok:true,sin:true,por:true}}
   const esp=dist(FIX[c],FIX[COMP[c]]);
   if(e.comp>0){const df=e.comp-esp;return {on:true,esp,df,ok:Math.abs(df)<=0.3}}return {on:true,esp,ok:true,sin:true}}
@@ -481,6 +494,7 @@ const porMed=()=>{const s=estacaEst('POR-01');return s.on&&s.ok&&!s.sin?s.esp+s.
 function estTxt(c,s){if(!s.on)return '';
   if(c==='POR-01')return s.ok?(s.sin?'<span class="ok">Referencia (con los '+nf(s.esp)+' m del plano)</span>':'<span class="ok">Referencia ✓ · portón de '+nf(s.esp+s.df)+' m</span>'):'<span class="err">Revisa: el plano dice '+nf(s.esp)+' m</span>';
   if(s.fis)return '<span class="ok">Referencia: tiene poste (medido en campo)</span>';
+  if(s.fijo)return '<span class="ok">Referencia fija del plano: márcalo con su medida antes de usarlo</span>';
   return s.ok?(s.sin?'<span class="ok">Referencia (sin comprobar)</span>':'<span class="ok">Referencia ✓</span>'):'<span class="err">No cuadra: no se usa</span>'}
 /* hilera: plantas en línea recta calculadas desde una o dos plantas medidas */
 function hilera(h,res){
@@ -588,6 +602,11 @@ function recomendar(t,excl){
 
 /* ---------- dibujo del plano ---------- */
 const BB=(()=>{let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;PER.forEach(p=>{x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)});return {x0:x0-7,x1:x1+7,y0:y0-8,y1:y1+7}})();
+/* el plano se dibuja girado: la cerca del frente (MAD-05 → MAD-04) queda horizontal */
+let ROT=0,DBB=null;
+const Dp=p=>{const a=ROT*Math.PI/180,c=Math.cos(a),s=Math.sin(a);return {x:p.x*c+p.y*s,y:-p.x*s+p.y*c}};
+const Wp=q=>{const a=ROT*Math.PI/180,c=Math.cos(a),s=Math.sin(a);return {x:q.x*c-q.y*s,y:q.x*s+q.y*c}};
+function girar(){const A=FIX['MAD-05'],B=FIX['MAD-04'];ROT=Math.atan2(B.y-A.y,B.x-A.x)*180/Math.PI;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;PER.forEach(p=>{const q=Dp(p);x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y)});DBB={x0:x0-7,x1:x1+7,y0:y0-12,y1:y1+7}}
 const CEN=(()=>{let x=0,y=0;PER.forEach(p=>{x+=p.x;y+=p.y});return {x:x/PER.length,y:y/PER.length}})();
 const ZCOL={'ZA':'#3f8f4f','ZH':'#c98a1a','ZPZ':'#2f7fb5','ZP-01':'#7aa83a','ZP-02':'#9bbf4e','ZP-03':'#7aa83a','ZP-04':'#9bbf4e'};
 const COLT={madrina:'#1f6b3a',imaginario:'var(--pri)',porton:'#b4540f'};
@@ -596,19 +615,23 @@ function lotes(){const L={};vivos().forEach(p=>{if(p.tipo!=='lote'||!p.lote)retu
 function casaMedida(){const cs=['CAS-01','CAS-02','CAS-03','CAS-04'].map(c=>vivos().find(p=>p.codigo===c)).filter(p=>p&&C.info[p.codigo]&&C.info[p.codigo].medida);return cs.length>=3?cs.map(p=>C.info[p.codigo].p):null}
 function dibujar(svg,modo){
   const ver=modo==='V',cap=ver?capas:{lineas:true,zonas:true,cotas:false,plantas:true,nombres:true,bosquejo:true};
+  girar();const BB=DBB;
   const W=svg.parentElement.clientWidth||340,vw=BB.x1-BB.x0,vh=BB.y1-BB.y0,z=zoom[modo];
   const pxW=W*z,k=pxW/vw,chico=k<7.5;svg.setAttribute('width',Math.round(pxW));svg.setAttribute('height',Math.round(vh*k));
   const lado=p=>p.x>CEN.x+8?{a:'end',dx:-7}:{a:'start',dx:7};
   /* PRI-04 queda entre MAD-01 y MAD-02: su nombre va debajo del punto para no tapar el de MAD-01 */
-  const LBL={'PRI-04':{a:'middle',dx:0,dy:17}};
+  const LBL={'PRI-04':{a:'middle',dx:0,dy:17},'MAD-04':{a:'start',dx:7}};
   svg.setAttribute('viewBox',`${BB.x0} ${-BB.y1} ${vw} ${vh}`);
   const X=p=>p.x.toFixed(2),Y=p=>(-p.y).toFixed(2),px=v=>(v/k).toFixed(3),poly=a=>a.map(p=>X(p)+','+Y(p)).join(' ');
-  const T=(p,t,o={})=>`<text x="${(p.x+(o.dx||0)/k).toFixed(2)}" y="${(-p.y+(o.dy||0)/k).toFixed(2)}" font-size="${px(o.fs||12)}" font-weight="${o.fw||600}" fill="${o.col||'currentColor'}" text-anchor="${o.a||'start'}"${o.rot!=null?` transform="rotate(${o.rot.toFixed(1)} ${X(p)} ${Y(p)})"`:''} paint-order="stroke" stroke="var(--card)" stroke-width="${px(3)}" stroke-linejoin="round">${esc(t)}</text>`;
+  const nr=a=>{a=((a%360)+540)%360-180;if(a>90)a-=180;if(a<-90)a+=180;return a};
+  const T=(p,t,o={})=>{const r=(o.rot!=null?nr(o.rot+ROT):0)-ROT;return `<text x="${X(p)}" y="${Y(p)}" dx="${px(o.dx||0)}" dy="${px(o.dy||0)}" font-size="${px(o.fs||12)}" font-weight="${o.fw||600}" fill="${o.col||'currentColor'}" text-anchor="${o.a||'start'}" transform="rotate(${r.toFixed(1)} ${X(p)} ${Y(p)})" paint-order="stroke" stroke="var(--card)" stroke-width="${px(3)}" stroke-linejoin="round">${esc(t)}</text>`};
+  const TS=(q,t,o={})=>`<text x="${q.x.toFixed(2)}" y="${(-q.y).toFixed(2)}" dy="${px(o.dy||0)}" font-size="${px(o.fs||12)}" font-weight="${o.fw||800}" fill="currentColor" text-anchor="middle" paint-order="stroke" stroke="var(--card)" stroke-width="${px(3)}">${esc(t)}</text>`;
   let g=`<rect x="${BB.x0}" y="${-BB.y1}" width="${vw}" height="${vh}" fill="var(--card)"/>`;
-  g+=`<polygon points="${poly(PER)}" fill="var(--land)"/>`;
-  if(cap.zonas)ZON.forEach(zn=>g+=`<polygon points="${poly(zn.poly)}" fill="${ZCOL[zn.id]||'#888'}" fill-opacity="${ver?.16:.1}"/>`);
   for(let x=Math.ceil(BB.x0/5)*5;x<=BB.x1;x+=5)g+=`<line x1="${x}" y1="${-BB.y1}" x2="${x}" y2="${-BB.y0}" stroke="currentColor" stroke-opacity=".07" stroke-width="${px(1)}"/>`;
   for(let y=Math.ceil(BB.y0/5)*5;y<=BB.y1;y+=5)g+=`<line x1="${BB.x0}" y1="${-y}" x2="${BB.x1}" y2="${-y}" stroke="currentColor" stroke-opacity=".07" stroke-width="${px(1)}"/>`;
+  g+=`<g transform="rotate(${ROT.toFixed(3)})">`;
+  g+=`<polygon points="${poly(PER)}" fill="var(--land)"/>`;
+  if(cap.zonas)ZON.forEach(zn=>g+=`<polygon points="${poly(zn.poly)}" fill="${ZCOL[zn.id]||'#888'}" fill-opacity="${ver?.16:.1}"/>`);
   /* líneas */
   LIN.forEach(l=>{const A=FIX[l.de],B=FIX[l.a];
     if(l.tipo==='lindero')g+=`<line x1="${X(A)}" y1="${Y(A)}" x2="${X(B)}" y2="${Y(B)}" stroke="#1f6b3a" stroke-width="${px(3)}" stroke-linecap="round"/>`;
@@ -618,7 +641,7 @@ function dibujar(svg,modo){
     else if(l.tipo==='lote')g+=`<line x1="${X(A)}" y1="${Y(A)}" x2="${X(B)}" y2="${Y(B)}" stroke="currentColor" stroke-opacity=".55" stroke-width="${px(1.5)}" stroke-dasharray="${px(3)} ${px(4)}"/>`;
     else if(l.tipo==='vecino'&&ver)g+=`<line x1="${X(A)}" y1="${Y(A)}" x2="${X(B)}" y2="${Y(B)}" stroke="currentColor" stroke-opacity=".3" stroke-width="${px(1.2)}" stroke-dasharray="${px(2)} ${px(3)}"/>`;
   });
-  if(ver&&cap.nombres&&G.etiquetaOeste)g+=T({x:BB.x0+1,y:FIX['MAD-06'].y+9},G.etiquetaOeste,{fs:12,col:'currentColor',fw:500});
+  if(ver&&cap.nombres&&G.etiquetaOeste)g+=T({x:FIX['MAD-06'].x-2,y:FIX['MAD-06'].y+6},G.etiquetaOeste,{a:'end',fs:12,col:'currentColor',fw:500});
   /* zonas: nombres */
   if(cap.zonas&&ver)ZON.forEach(zn=>{const c=zn.poly.reduce((s,p)=>({x:s.x+p.x/zn.poly.length,y:s.y+p.y/zn.poly.length}),{x:0,y:0});
     g+=T(c,zn.nombre,{fs:chico?11:14,fw:800,a:'middle',col:ZCOL[zn.id]});if(!chico)g+=T(c,nf(zn.area,0)+' m²',{fs:12,fw:500,a:'middle',dy:15,col:ZCOL[zn.id]})});
@@ -632,7 +655,11 @@ function dibujar(svg,modo){
     if(!casaM&&cap.nombres&&!chico){const c=G.aprox.casa.poligono.reduce((s,[x,y])=>({x:s.x+x/4,y:s.y+y/4}),{x:0,y:0});g+=T(c,'Casa ≈',{a:'middle',fs:12,col:'var(--mut)'})}
   }
   if(cap.plantas){
-    if(casaM)g+=`<polygon points="${poly(casaM)}" fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-width="${px(1.5)}"/>`;
+    if(casaM){g+=`<polygon points="${poly(casaM)}" fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-width="${px(1.5)}"/>`;
+      if(cap.cotas&&ver&&!chico&&casaM.length===4){const cx=casaM.reduce((s,q)=>s+q.x/4,0),cy=casaM.reduce((s,q)=>s+q.y/4,0);
+        casaM.forEach((a,j)=>{const b=casaM[(j+1)%4],m={x:(a.x+b.x)/2,y:(a.y+b.y)/2},L=dist(a,b),me=st.lados['x:CAS-0'+(j+1)+'|CAS-0'+((j+1)%4+1)];
+          const q={x:cx+(m.x-cx)*0.62,y:cy+(m.y-cy)*0.62};let rot=-Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;
+          g+=T(q,me>0?nf(me)+' m':'≈ '+nf(L)+' m',{a:'middle',rot,dy:4,fs:10,fw:me>0?700:500,col:me>0?'currentColor':'var(--mut)'})})}}
     for(const k in LT){const v=LT[k];if(v.length>=3)g+=`<polygon points="${poly(v.map(p=>C.info[p.codigo].p))}" fill="#7aa83a" fill-opacity=".3" stroke="#4f7a22" stroke-width="${px(1.5)}"/>`}
   }
   /* cotas */
@@ -644,7 +671,7 @@ function dibujar(svg,modo){
     const off=(l.tipo==='lindero'?24:l.tipo==='porton'?18:11)/k,pp={x:m.x+nx*off,y:m.y+ny*off};
     let rot=-Math.atan2(B.y-A.y,B.x-A.x)*180/Math.PI;if(rot>90)rot-=180;if(rot<-90)rot+=180;
     const med=l.tipo==='porton'?porMed():st.lados[l.de+'|'+l.a]||st.lados[l.a+'|'+l.de];
-    const txt=l.tipo==='porton'&&med>0?nf(med)+' m':(l.oficial?nf(l.oficial):'≈ '+nf(l.largo))+' m'+(med>0?' · medido '+nf(med):'');
+    const txt=l.tipo==='porton'?nf(med>0?med:l.largo)+' m':(l.oficial?nf(l.oficial):'≈ '+nf(l.largo))+' m'+(med>0?' · medido '+nf(med):'');
     g+=T(pp,txt,{fs:chico?10:l.tipo==='lindero'?12:11,fw:l.tipo==='lindero'?700:500,a:'middle',rot,dy:4,col:l.tipo==='division'?'var(--pri)':l.tipo==='porton'?'#b4540f':med>0&&Math.abs(med-(l.oficial||l.largo))>0.5?'var(--warn)':'currentColor'});
   });
   /* puntos fijos */
@@ -655,6 +682,7 @@ function dibujar(svg,modo){
     else if(c.startsWith('DIV'))g+=`<rect x="${(p.x-4/k).toFixed(2)}" y="${(-p.y-4/k).toFixed(2)}" width="${px(8)}" height="${px(8)}" fill="${estacaOk(c)?'#1f6b3a':'var(--card)'}" stroke="${estacaEst(c).on&&!estacaOk(c)?'var(--err)':'#1f6b3a'}" stroke-width="${px(2)}"/>`;
     else g+=`<circle cx="${X(p)}" cy="${Y(p)}" r="${px(4.5)}" fill="${estacaOk(c)?'var(--pri)':'var(--card)'}" stroke="${estacaEst(c).on&&!estacaOk(c)?'var(--err)':'var(--pri)'}" stroke-width="${px(2)}"/>`;
     if(cap.nombres)g+=T(p,c,{...lado(p),dy:-6,fs:chico?10:12,fw:800,col:p.tipo==='madrina'?'var(--g2)':'var(--pri)',...(LBL[c]||{})});
+    if(ver&&cap.cotas&&!chico&&p.fijo&&p.replanteo)g+=T(p,p.replanteo.split(' (')[0].split(', en el cruce')[0],{...lado(p),...(LBL[c]||{}),dy:(LBL[c]?LBL[c].dy:0)+10,fs:10,fw:500,col:'var(--pri)'});
   }
   /* registros */
   if(cap.plantas)vivos().sort((a,b)=>cmpC(a.codigo,b.codigo)).forEach(p=>{const i=C.info[p.codigo];if(!i||!i.p)return;const sel=p.id===editId;
@@ -663,6 +691,7 @@ function dibujar(svg,modo){
       i.pts.forEach((q,j)=>{if(j===0||(ext===2&&j===i.pts.length-1))return;g+=`<circle cx="${X(q)}" cy="${Y(q)}" r="${px(3.4)}" fill="#d9480f" stroke="#fff" stroke-width="${px(1)}"/>`});
       if(cap.nombres)g+=T(i.p,p.codigo,{...lado(i.p),dy:-8,fs:chico?10:11,fw:700,col:'#d9480f'});return}
     const col=p.tipo==='ref'?'#5b4a3a':'#d9480f',r=sel?7:5.5;
+    if(p.radio>0&&i.medida){g+=`<circle cx="${X(i.p)}" cy="${Y(i.p)}" r="${p.radio.toFixed(2)}" fill="${col}" fill-opacity=".12" stroke="${col}" stroke-width="${px(1.5)}" stroke-dasharray="${px(4)} ${px(3)}"/>`;if(cap.cotas&&!chico)g+=T({x:i.p.x,y:i.p.y-p.radio},'r = '+nf(p.radio)+' m',{a:'middle',dy:14,fs:11,col})}
     g+=i.medida?`<circle cx="${X(i.p)}" cy="${Y(i.p)}" r="${px(r)}" fill="${col}" stroke="#fff" stroke-width="${px(1.5)}"/>`:`<circle cx="${X(i.p)}" cy="${Y(i.p)}" r="${px(r)}" fill="var(--card)" stroke="${col}" stroke-width="${px(2.5)}"/>`;
     if(cap.nombres)g+=T(i.p,p.codigo,{...lado(i.p),dy:4,fs:chico?10:11,fw:700,col})});
   /* vista previa de la medición */
@@ -682,11 +711,13 @@ function dibujar(svg,modo){
   if(!ver){
     if(tent)g+=`<g stroke="#d9480f" stroke-width="${px(2)}"><line x1="${(tent.x-12/k).toFixed(2)}" y1="${Y(tent)}" x2="${(tent.x+12/k).toFixed(2)}" y2="${Y(tent)}"/><line x1="${X(tent)}" y1="${(-tent.y-12/k).toFixed(2)}" x2="${X(tent)}" y2="${(-tent.y+12/k).toFixed(2)}"/></g><circle cx="${X(tent)}" cy="${Y(tent)}" r="${px(9)}" fill="none" stroke="#d9480f" stroke-width="${px(1.5)}"/>`;
   }
-  /* norte y escala */
-  const ne={x:BB.x0+18/k,y:BB.y1-14/k};
-  g+=`<path d="M${X(ne)} ${Y(ne)} l${px(-7)} ${px(18)} l${px(7)} ${px(-5)} l${px(7)} ${px(5)}z" fill="currentColor"/>`+T({x:ne.x,y:ne.y-30/k},'N',{a:'middle',fs:13,fw:800});
+  g+='</g>';
+  /* norte (flecha) y escala, fuera del giro */
+  const ne={x:BB.x0+22/k,y:BB.y1-30/k};
+  g+=`<g transform="rotate(${ROT.toFixed(3)} ${ne.x.toFixed(2)} ${(-ne.y).toFixed(2)})"><path d="M${ne.x.toFixed(2)} ${(-ne.y-16/k).toFixed(2)} l${px(-8)} ${px(22)} l${px(8)} ${px(-6)} l${px(8)} ${px(6)}z" fill="currentColor"/></g>`;
+  {const a=ROT*Math.PI/180,q={x:ne.x+Math.sin(a)*26/k,y:ne.y+Math.cos(a)*26/k};g+=TS(q,'N',{dy:5,fs:13})}
   const sc={x:BB.x1-10/k-10,y:BB.y0+12/k};
-  g+=`<line x1="${X(sc)}" y1="${Y(sc)}" x2="${(sc.x+10).toFixed(2)}" y2="${Y(sc)}" stroke="currentColor" stroke-width="${px(3)}"/>`+T({x:sc.x+5,y:sc.y},'10 m',{a:'middle',dy:-6,fs:12});
+  g+=`<line x1="${sc.x.toFixed(2)}" y1="${(-sc.y).toFixed(2)}" x2="${(sc.x+10).toFixed(2)}" y2="${(-sc.y).toFixed(2)}" stroke="currentColor" stroke-width="${px(3)}"/>`+TS({x:sc.x+5,y:sc.y},'10 m',{dy:-6,fs:12,fw:600});
   g+='<g class="iman"></g>';
   svg.innerHTML=g;svg._k=k;
   if(ver&&selV){const o=objetivos('V',false).find(o=>o.tipo===selV.tipo&&o.c===selV.c);resaltar(svg,o||null)}
@@ -704,7 +735,7 @@ function objetivos(modo,soloRef){
 function cercano(svg,e,modo,soloRef){const q=svgPunto(svg,e),k=svg._k||5,R=((e.pointerType||ultTipo)==='mouse'?18:30)/k;let b=null;
   objetivos(modo,soloRef).forEach(o=>{const d=dist(o.p,q);if(d<R&&(!b||d<b.d))b={...o,d}});return b}
 function resaltar(svg,o){const g=svg.querySelector('.iman');if(!g)return;if(!o){g.innerHTML='';return}
-  const k=svg._k||5,px=v=>(v/k).toFixed(3),p=o.p,X=p.x.toFixed(2),Y=(-p.y).toFixed(2),nom=o.cod||o.c;
+  const k=svg._k||5,px=v=>(v/k).toFixed(3),p=Dp(o.p),X=p.x.toFixed(2),Y=(-p.y).toFixed(2),nom=o.cod||o.c,BB=DBB;
   let s=`<circle cx="${X}" cy="${Y}" r="${px(24)}" fill="#d9480f" fill-opacity=".15" stroke="#d9480f" stroke-width="${px(2)}"/>`;
   if(o.forma==='mad')s+=`<rect x="${(p.x-11/k).toFixed(2)}" y="${(-p.y-11/k).toFixed(2)}" width="${px(22)}" height="${px(22)}" fill="#1f6b3a" stroke="#fff" stroke-width="${px(3)}"/>`;
   else if(o.forma==='div')s+=`<rect x="${(p.x-9/k).toFixed(2)}" y="${(-p.y-9/k).toFixed(2)}" width="${px(18)}" height="${px(18)}" fill="${estacaOk(o.c)?'#1f6b3a':'var(--card)'}" stroke="#1f6b3a" stroke-width="${px(3)}"/>`;
@@ -725,7 +756,7 @@ function elegir(o){const c=o.cod||o.c;
   else{opcionesHil();if(![...$(elige).options].some(x=>x.value===c))return aviso(c+' no sirve aquí: elige una planta ya medida.');
     $(elige).value=c;elige=elige==='hA'&&hModo==='entre'?'hB':null;opcionesHil()}
   pintarElige();previa();dibujar($('svgM'),'M');aviso(c+' elegido.')}
-function svgPunto(svg,e){const r=svg.getBoundingClientRect(),k=svg._k||1;return {x:BB.x0+(e.clientX-r.left)/k,y:BB.y1-(e.clientY-r.top)/k}}
+function svgPunto(svg,e){const r=svg.getBoundingClientRect(),k=svg._k||1;if(!DBB)girar();return Wp({x:DBB.x0+(e.clientX-r.left)/k,y:DBB.y1-(e.clientY-r.top)/k})}
 
 /* ---------- formulario ---------- */
 const espObj=n=>ESPF.find(e=>e.n===n);
@@ -743,7 +774,7 @@ function vista(){
   const e=espObj($('especie').value),cult=CULT.includes($('especie').value)||$('especie').value==='Otra…';
   $('otraF').hidden=$('especie').value!=='Otra…';
   $('loteChk').hidden=!cult||metodo==='hil';if(!cult||metodo==='hil')$('esLote').checked=false;
-  $('cantF').hidden=metodo==='hil';
+  $('cantF').hidden=metodo==='hil';$('radioF').hidden=$('especie').value!=='Pozo séptico';
   $('loteF').hidden=!$('esLote').checked;
   $('plantaF').hidden=tipoForm()==='ref';
   if(!editId&&!$('codigo').dataset.manual)$('codigo').value=sugerirCodigo();
@@ -849,7 +880,7 @@ function limpiar(mantener){
   hModo='entre';hLManual=false;delete $('hL').dataset.v;['hN','hP'].forEach(i=>$(i).value='');$('hA').value='';$('hB').value='';elige=null;pintarElige();
   ['otra','d1','d2','notas','conteo'].forEach(i=>$(i).value='');$('d1').placeholder='';$('d2').placeholder='';
   if(!mantener){$('lote').value='';$('esLote').checked=false}
-  $('cant').value=1;$('edad').value='';$('codigo').value='';delete $('codigo').dataset.manual;$('codigo').disabled=false;
+  $('cant').value=1;$('radio').value='';$('edad').value='';$('codigo').value='';delete $('codigo').dataset.manual;$('codigo').disabled=false;
   $('fecha').value=hoy();$('borrar').hidden=true;$('fotoPrev').hidden=true;$('fotoQuitar').hidden=true;
   $('sug').textContent='Toca el plano y te sugiero cómo medirlo.';
   opcionesRefs();etiquetas();vista();
@@ -859,7 +890,7 @@ async function editar(id){
   $('formTit').textContent='Editar '+p.codigo;
   const e=espObj(p.especie);$('especie').value=e?p.especie:'Otra…';$('otra').value=e?'':p.especie;
   $('esLote').checked=p.tipo==='lote';$('lote').value=p.lote||'';$('conteo').value=p.conteo??'';
-  $('codigo').value=p.codigo;$('codigo').disabled=true;$('cant').value=p.cant||1;$('edad').value=p.edad||'';
+  $('codigo').value=p.codigo;$('codigo').disabled=true;$('cant').value=p.cant||1;$('radio').value=p.radio>0?String(p.radio).replace('.',','):'';$('edad').value=p.edad||'';
   tent=p.tx!=null?{x:p.tx,y:p.ty}:null;refsManual=!!p.r1;ladoSel=p.lado||null;metodo=p.metodo||'tri';metodoManual=!!p.r1;
   if(p.tipo==='hilera'&&p.hil){metodo='hil';metodoManual=true;hModo=p.hil.modo;hLManual=true;$('hL').dataset.v=p.hil.linea||'';opcionesHil();$('hA').value=p.hil.a;$('hB').value=p.hil.b||'';opcionesHil();$('hD').value=p.hil.hacia||$('hD').value;$('hN').value=p.hil.n||'';$('hP').value=p.hil.paso!=null?String(p.hil.paso).replace('.',','):''}
   etiquetas();
@@ -915,7 +946,7 @@ async function guardar(){
   const id=editId||('p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),old=st.pts[id]||{},tipo=tipoForm();
   const p={...old,id,codigo,especie:esp,tipo,lote:tipo==='lote'?($('lote').value.trim().toUpperCase()||codigo.replace(/-E\d+$/,'')):'',
     conteo:tipo==='lote'&&!isNaN(num($('conteo').value))?Math.round(num($('conteo').value)):null,
-    cant:tipo==='ref'?1:Math.max(1,Math.round(num($('cant').value))||1),edad:tipo==='ref'?'':$('edad').value,
+    cant:tipo==='ref'?1:Math.max(1,Math.round(num($('cant').value))||1),radio:esp==='Pozo séptico'&&num($('radio').value)>0?+num($('radio').value):null,edad:tipo==='ref'?'':$('edad').value,
     metodo:hay?metodo:null,r1:hay?ra:'',r2:hay?rb:'',d1:hay?d1:null,d2:hay?d2:null,lado:hay?r.lado:null,
     tx:tent?+tent.x.toFixed(2):null,ty:tent?+tent.y.toFixed(2):null,notas:$('notas').value.trim(),fecha:$('fecha').value||hoy(),
     creado:old.creado||Date.now(),upd:Date.now(),borrado:false,v:3};
@@ -945,6 +976,8 @@ function pintarOrden(){
   let sig=false;
   $('orden').innerHTML=ORDEN.map((o,i)=>{let h,c;
     if(o.lados){h=nL+'/'+tL;c=nL>=tL}
+    else if(o.extras){const tx=EXTRAS.length-1,n=EXTRAS.slice(0,tx).filter(x=>st.lados[x.k]>0).length;h=n+'/'+tx;c=n>=tx}
+    else if(o.fix){const q=vivos().find(p=>p.codigo===o.fix);c=!!(q&&q.r1&&q.r2&&q.r1!=='MAD-05'&&q.r2!=='MAD-05');h=c?'✓':'pendiente'}
     else if(o.codes){const n=o.codes.filter(x=>cods.has(x)).length;h=n+'/'+o.codes.length;c=n>=o.codes.length}
     else if(o.lote){const n=vivos().filter(p=>p.lote===o.lote&&cods.has(p.codigo)).length;h=n+'/'+o.min;c=n>=o.min}
     else{const n=[...cods].filter(x=>x.startsWith(o.pre+'-')).length,ni=INV.filter(r=>r.c.startsWith(o.pre+'-')&&!esLoteCod(r.c)).length;h=ni?n+'/'+ni:String(n);c=n>=Math.max(o.min,ni)}
@@ -953,7 +986,8 @@ function pintarOrden(){
 }
 function elegirPaso(i){
   const o=ORDEN[i];if(!o)return;
-  if(o.lados){$('ladosSec').open=true;$('ladosSec').scrollIntoView({behavior:'smooth'});return}
+  if(o.lados||o.extras){$('ladosSec').open=true;$('ladosSec').scrollIntoView({behavior:'smooth'});return}
+  if(o.fix){const q=vivos().find(p=>p.codigo===o.fix);if(q){editar(q.id);return}}
   limpiar();$('especie').value=o.esp;
   if(o.lote){$('esLote').checked=true;$('lote').value=o.lote}
   vista();
@@ -982,7 +1016,9 @@ function pintarLados(){
   /* mientras se escribe en la tabla no se rehace, para no cerrar el teclado */
   if(tb.contains(document.activeElement)&&tb.querySelector('input[data-l]')){F.forEach(f=>{const c=tb.querySelector(`[data-dif="${f.l.k}"]`);if(c){c.className=dc(f);c.textContent=dt(f)}const s=tb.querySelector(`[data-fuera="${f.l.k}"]`);if(s)s.hidden=!f.fuera});return}
   tb.innerHTML='<tr><th>Lado</th><th class="n">Plano</th><th>Medido</th><th class="n">Dif.</th></tr>'+F.map(f=>{const l=f.l;
-    return `<tr><td><b class="nw">${l.a} – ${l.b}</b><br><span class="mut">${esc(l.n)}</span><span class="err" data-fuera="${l.k}"${f.fuera?'':' hidden'}><br>Difiere más de 3 m: no se usa en el ajuste. Revisa la medida.</span></td><td class="n">${nf(f.pl)}${l.of?'':' <span class="mut">calc.</span>'}</td><td><input data-l="${l.k}" inputmode="decimal" value="${f.me>0?String(f.me).replace('.',','):''}" aria-label="Medido ${l.a} a ${l.b}"></td><td data-dif="${l.k}" class="${dc(f)}">${dt(f)}</td></tr>`}).join('');
+    return `<tr><td><b class="nw">${l.a} – ${l.b}</b><br><span class="mut">${esc(l.n)}</span><span class="err" data-fuera="${l.k}"${f.fuera?'':' hidden'}><br>Difiere más de 3 m: no se usa en el ajuste. Revisa la medida.</span></td><td class="n">${nf(f.pl)}${l.of?'':' <span class="mut">calc.</span>'}</td><td><input data-l="${l.k}" inputmode="decimal" value="${f.me>0?String(f.me).replace('.',','):''}" aria-label="Medido ${l.a} a ${l.b}"></td><td data-dif="${l.k}" class="${dc(f)}">${dt(f)}</td></tr>`}).join('')
+   +'<tr><th colspan="4">Otras medidas (no mueven el plano)</th></tr>'+EXTRAS.map(x=>{const pl=extraPlan(x),me=st.lados[x.k],df=me>0&&pl?me-pl:null;
+    return `<tr><td><b class="nw">${x.a==='ESQ'?'3-4-5':x.a+' – '+x.b}</b><br><span class="mut">${esc(x.n)}</span></td><td class="n">${pl?nf(pl)+' <span class="mut">calc.</span>':'—'}</td><td><input data-l="${x.k}" inputmode="decimal" value="${me>0?String(me).replace('.',','):''}" aria-label="Medido ${esc(x.n)}"></td><td class="n ${df==null?'':Math.abs(df)>0.3?'warn':'ok'}">${df==null?'':(df>0?'+':'')+nf(df)}</td></tr>`}).join('');
 }
 function pintarVerTablas(){
   const by={};vivos().forEach(p=>{const i=C.info[p.codigo];if(i&&i.p){const z=zonaDe(i.p)||'—';(by[z]=by[z]||[]).push(p)}});
@@ -1014,7 +1050,7 @@ function pintarLeyenda(){
    .map(([s,t])=>`<div>${s}${esc(t)}</div>`).join('');
 }
 function pintarCapas(){
-  const N={lineas:'Líneas punteadas',zonas:'Zonas',cotas:'Cotas',plantas:'Plantas',nombres:'Nombres',bosquejo:'Bosquejo'};
+  const N={lineas:'Líneas punteadas',zonas:'Zonas',cotas:'Medidas',plantas:'Plantas',nombres:'Nombres',bosquejo:'Bosquejo'};
   $('capas').innerHTML=Object.keys(N).map(k=>`<button type="button" data-c="${k}" aria-pressed="${capas[k]}">${N[k]}</button>`).join('');
 }
 
@@ -1220,7 +1256,7 @@ function pintarEstacas(){
 
 /* ---------- pestañas y repintado ---------- */
 let tabAct='medir';
-function mostrarTab(t){tabAct=t;$('pMedir').hidden=t!=='medir';$('pVer').hidden=t!=='ver';$('tMedir').setAttribute('aria-selected',t==='medir');$('tVer').setAttribute('aria-selected',t==='ver');$('ficha').hidden=true;todo()}
+function mostrarTab(t){if(t!==tabAct)setTimeout(()=>{try{window.scrollTo(0,0)}catch(e){}},0);tabAct=t;$('pMedir').hidden=t!=='medir';$('pVer').hidden=t!=='ver';$('tMedir').setAttribute('aria-selected',t==='medir');$('tVer').setAttribute('aria-selected',t==='ver');$('ficha').hidden=true;todo()}
 function todo(){
   C=calcular();
   if(tabAct==='medir'){opcionesRefs();if(metodo==='hil')opcionesHil();dibujar($('svgM'),'M');pintarOrden();pintarLista();pintarLados();pintarAjuste();pintarEstacas();pintarPaqs();previa()}
@@ -1389,7 +1425,7 @@ estado();
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
-const DKEY='vl-parcela',BUILD='f30bd263';
+const DKEY='vl-parcela',BUILD='f3a5c14f';
 const valido=d=>!!(d&&d.tipo==='plano-datos'&&d.formato===1&&typeof d.titulo==='string'&&d.geometria&&d.geometria.puntos&&
   Array.isArray(d.geometria.zonas)&&Array.isArray(d.geometria.perimetro)&&Array.isArray(d.geometria.lineas)&&Array.isArray(d.inventario));
 const leer=()=>{try{const d=JSON.parse(localStorage.getItem(DKEY)||'null');return valido(d)?d:null}catch(e){return null}};
