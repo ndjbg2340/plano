@@ -215,6 +215,7 @@ label.btn.p{background:var(--g);border-color:var(--g);color:#fff}
 <div class="scroll"><table id="lados"></table></div>
 <label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:16px;margin-top:10px"><input type="checkbox" id="ajusteChk" style="width:24px;min-height:24px"> Ajustar el plano con los lados medidos</label>
 <div id="ajusteTxt" class="msg mut"></div>
+<div id="areaTxt" class="msg mut"></div>
 </details>
 
 <details id="estSec">
@@ -300,13 +301,13 @@ const cmpC=(a,b)=>String(a).localeCompare(String(b),'es',{numeric:true});
 /* ---------- datos fijos del plano ---------- */
 const FIX={};for(const k in G.puntos)FIX[k]=G.puntos[k];
 const PLAN={};for(const k in FIX)PLAN[k]={x:FIX[k].x,y:FIX[k].y};
-const VERSION='3.3.1';
+const VERSION='3.4.1';
 const MADS=Object.keys(FIX).filter(k=>FIX[k].tipo==='madrina').sort(cmpC);
 const PER=G.perimetro.map(k=>FIX[k]);
 const LIN=G.lineas;
 const ZON=G.zonas.map(z=>({...z,poly:z.vertices.map(k=>FIX[k])}));
 const LT=k=>((G.lotesNombres||{})[k]||k);
-const LADOS=[['MAD-01','MAD-02','Norte del '+LT('L3')],['MAD-02','MAD-03','Este del '+LT('L3')],['MAD-03','MAD-04','Sur del '+LT('L3')],['MAD-04','MAD-05','Sur del '+LT('L2')+' (frente)'],['MAD-05','MAD-06','Oeste del '+LT('L2')],['MAD-01','MAD-04','Oeste del '+LT('L3')+', recta (opcional)'],['MAD-04','MAD-06','Diagonal del '+LT('L2')+' (opcional)'],['MAD-02','MAD-04','Diagonal del '+LT('L3')+' (opcional)']]
+const LADOS=[['MAD-01','MAD-02','Norte del '+LT('L3')],['MAD-02','MAD-03','Este del '+LT('L3')],['MAD-03','MAD-04','Sur del '+LT('L3')],['MAD-04','MAD-05','Sur del '+LT('L2')+' (frente)'],['MAD-05','MAD-06','Oeste del '+LT('L2')],['MAD-01','MAD-04','Oeste del '+LT('L3')+', recta (opcional)'],['MAD-04','MAD-06','Diagonal del '+LT('L2')+' (opcional)'],['MAD-02','MAD-04','Diagonal del '+LT('L3')+' (opcional)'],['MAD-06','MAD-01','De MAD-06 a MAD-01, cruzando el '+LT('L1')+' (opcional)']]
   .map(([a,b,n])=>({a,b,n,k:a+'|'+b,plan:dist(FIX[a],FIX[b]),of:(LIN.find(l=>l.de===a&&l.a===b)||{}).oficial||null}));
 /* ---------- ajuste del plano con los lados medidos ---------- */
 /* Cada punto que no es madrina se rehace desde las madrinas como se marca en campo:
@@ -326,7 +327,7 @@ function resolver(N,b){const n=b.length,M=N.map((f,i)=>[...f,b[i]]);
 const CERCAS=[['MAD-01','MAD-02'],['MAD-02','MAD-03'],['MAD-03','MAD-04'],['MAD-04','MAD-05'],['MAD-05','MAD-06']];
 const ESTC=['POR-01','PRI-01','PRI-02','PRI-03','PRI-04','PRI-05','PRI-06','DIV-N','DIV-S'];
 const COMP={'PRI-01':'MAD-04','PRI-02':'MAD-01','PRI-03':'MAD-03','PRI-04':'MAD-02','PRI-05':'MAD-03','PRI-06':'MAD-04','DIV-N':'MAD-06','DIV-S':'DIV-N','POR-01':'MAD-05'};
-const nivE=c=>c==='PRI-02'||c==='DIV-S'?2:1;
+const nivE=c=>FIX[c]&&FIX[c].fisico?1:c==='PRI-02'||c==='DIV-S'?2:1;
 const ESP=[
  ['Árboles y frutales',[['Árbol grande (por identificar)','ARB'],['Totumo','TOT'],['Almendro','ALM'],['Mango','MAN'],['Cítrico (limón, naranja…)','CIT'],['Plátano','PLA'],['Coco','COC'],['Ciruela','CIR'],['Piña','PIN'],['Frutal por identificar','FRU'],['Nim','NIM'],['Palma','PAL'],['Cerca viva','CER']]],
  ['Cultivos y huerta',[['Yuca','YUC'],['Patilla','PAT'],['Melón','MEL'],['Caupí','CAU'],['Ají','AJI'],['Sábila','SAB'],['Semillero','SEM']]],
@@ -470,7 +471,7 @@ function ajustar0(){
   AJ={mov:MADS.map(k=>({k,d:dist(FIX[k],PLAN[k])})),res:obs.map(o=>({...o,r:dist(FIX[o.a],FIX[o.b])-o.d}))};
 }
 const lpor=()=>dist(PLAN['POR-01'],PLAN['MAD-05']),estLim=c=>c==='POR-01'?1:0.3;
-function estacaEst(c){const e=(st.estacas||{})[c];if(!ESTC.includes(c)||!e||!e.on)return {on:false};
+function estacaEst(c){const e=(st.estacas||{})[c];if(ESTC.includes(c)&&FIX[c]&&FIX[c].fisico&&!(e&&e.on&&e.comp>0))return {on:true,esp:dist(FIX[c],FIX[COMP[c]]),ok:true,sin:true,fis:true};if(!ESTC.includes(c)||!e||!e.on)return {on:false};
   if(c==='POR-01'){const esp=lpor();if(e.comp>0){const df=e.comp-esp;return {on:true,esp,df,ok:Math.abs(df)<=1,por:true}}return {on:true,esp,ok:true,sin:true,por:true}}
   const esp=dist(FIX[c],FIX[COMP[c]]);
   if(e.comp>0){const df=e.comp-esp;return {on:true,esp,df,ok:Math.abs(df)<=0.3}}return {on:true,esp,ok:true,sin:true}}
@@ -479,6 +480,7 @@ const estacaOk=c=>estacaEst(c).ok===true;
 const porMed=()=>{const s=estacaEst('POR-01');return s.on&&s.ok&&!s.sin?s.esp+s.df:0};
 function estTxt(c,s){if(!s.on)return '';
   if(c==='POR-01')return s.ok?(s.sin?'<span class="ok">Referencia (con los '+nf(s.esp)+' m del plano)</span>':'<span class="ok">Referencia ✓ · portón de '+nf(s.esp+s.df)+' m</span>'):'<span class="err">Revisa: el plano dice '+nf(s.esp)+' m</span>';
+  if(s.fis)return '<span class="ok">Referencia: tiene poste (medido en campo)</span>';
   return s.ok?(s.sin?'<span class="ok">Referencia (sin comprobar)</span>':'<span class="ok">Referencia ✓</span>'):'<span class="err">No cuadra: no se usa</span>'}
 /* hilera: plantas en línea recta calculadas desde una o dos plantas medidas */
 function hilera(h,res){
@@ -1002,7 +1004,7 @@ function pintarLeyenda(){
    [sw('<rect x="7" y="3" width="8" height="8" fill="none" stroke="#1f6b3a" stroke-width="2"/>'),'División del '+LT('L1')+' (DIV)'],
    [sw('<line x1="1" y1="7" x2="21" y2="7" stroke="var(--pri)" stroke-width="2" stroke-dasharray="5 3"/>'),'Línea que divide zonas'],
    [sw('<line x1="1" y1="7" x2="21" y2="7" stroke="currentColor" stroke-opacity=".6" stroke-width="1.5" stroke-dasharray="2 3"/>'),'Límite entre lotes'],
-   [sw('<line x1="2" y1="7" x2="20" y2="7" stroke="#b4540f" stroke-width="6"/>'),'Portón (3 m desde MAD-05)'],
+   [sw('<line x1="2" y1="7" x2="20" y2="7" stroke="#b4540f" stroke-width="6"/>'),'Portón ('+nf(lpor())+' m desde MAD-05)'],
    [sw('<circle cx="11" cy="7" r="5" fill="#d9480f"/>'),'Planta medida con cinta'],
    [sw('<circle cx="11" cy="7" r="4.5" fill="none" stroke="#d9480f" stroke-width="2.5"/>'),'Planta solo tocada en el plano'],
    [sw('<circle cx="11" cy="7" r="5" fill="#5b4a3a"/>'),'Referencia medida (casa, pozos…)'],
@@ -1191,8 +1193,14 @@ function pintarPaqs(){
   const n=paqs.filter(p=>p.estado!=='perdido'&&!p.compartido&&!p.guardado).length;$('cargar').innerHTML='Cargar datos'+(n?` <span class="n">${n}</span>`:'');
 }
 let avT=0;function aviso(t){const a=$('aviso');a.textContent=t;a.hidden=false;clearTimeout(avT);avT=setTimeout(()=>{a.hidden=true},5000)}
+/* área encerrada por el perímetro (fórmula del zapatero) */
+const areaPoly=a=>Math.abs(a.reduce((s,p,i)=>{const q=a[(i+1)%a.length];return s+p.x*q.y-q.x*p.y},0))/2;
+const AREA_PLANO=areaPoly(G.perimetro.map(k=>PLAN[k]));
+function pintarArea(){const el=$('areaTxt');if(!el)return;const a=areaPoly(PER),d=a-AREA_PLANO,n=ladosUsables().length,aj=st.ajuste!==false&&n>0;
+  el.className='msg '+(aj&&Math.abs(d)>=1?'warn':'mut');
+  el.innerHTML='<b>Área de la parcela: '+nf(a,1)+' m²</b>. '+(aj?'Sale de los '+n+' lado'+(n>1?'s':'')+' medido'+(n>1?'s':'')+'; sin ellos da '+nf(AREA_PLANO,1)+' m² ('+(d>0?'+':'')+nf(d,1)+' m²). ':'Sale del plano de loteo con DIV-N y DIV-S medidos (el plano solo: 2.500,5 m²). ')+(n>=9?'':'Para el área real mide los 9: los 5 lados, MAD-01–MAD-04 y las 3 diagonales (MAD-02–MAD-04, MAD-04–MAD-06 y MAD-06–MAD-01). Con solo los lados, la forma se puede abrir o cerrar sin que cambie ningún largo, y el área cambia.')}
 function pintarAjuste(){
-  $('ajusteChk').checked=st.ajuste!==false;
+  $('ajusteChk').checked=st.ajuste!==false;pintarArea();
   const el=$('ajusteTxt'),n=ladosUsables().length;
   if(st.ajuste===false){el.className='msg mut';el.textContent='Apagado: el plano usa las medidas del plano de loteo.';return}
   if(!n){el.className='msg mut';el.textContent='Cuando midas lados, las madrinas se acomodan a esas medidas y todo lo demás las sigue: puntos PRI y DIV, zonas y plantas.';return}
@@ -1315,9 +1323,9 @@ async function fotosNuevas(){
   for(const p of vivos()){if(!p.fotoPend)continue;const b=await fotoGet(p.id);if(!b||env[p.id]===b.size)continue;out.push({p,b})}
   return out;
 }
-async function pintarFotosBtn(){const b=$('fotosBtn');if(!b)return;const n=(await fotosNuevas()).length;b.hidden=!n;b.textContent='Compartir fotos nuevas ('+n+')'}
+async function pintarFotosBtn(){const b=$('fotosBtn');if(!b)return;const n=(await fotosNuevas()).length;b.hidden=false;b.textContent='Compartir fotos nuevas ('+n+')'}
 async function compartirFotos(){
-  const fs=await fotosNuevas();if(!fs.length){pintarFotosBtn();return aviso('No hay fotos nuevas para compartir.')}
+  const fs=await fotosNuevas();if(!fs.length){pintarFotosBtn();const pend=vivos().filter(p=>p.fotoPend).length;return aviso(pend?'Hay '+pend+' registros con foto, pero la app no las encuentra guardadas en este celular. Mándalas desde la galería al chat, con el código de cada una.':'No hay fotos nuevas para compartir.')}
   const files=fs.map(({p,b})=>new File([b],p.codigo+'.jpg',{type:b.type||'image/jpeg'}));
   if(!puedeCompartir(files))return aviso('Este navegador no deja compartir fotos desde aquí.');
   try{await navigator.share({files});const env=fotosComp();fs.forEach(({p,b})=>{env[p.id]=b.size});try{localStorage.setItem(FKEY,JSON.stringify(env))}catch(e){}
@@ -1327,6 +1335,7 @@ async function compartirFotos(){
 $('paqL').onclick=e=>{const b=e.target.closest('[data-comp],[data-guar]');if(!b)return;const m=paqs.find(p=>p.id===(b.dataset.comp||b.dataset.guar));if(!m)return;if(b.dataset.comp)compartirPaq(m);else guardarPaq(m)};
 $('fotosBtn').onclick=compartirFotos;
 $('paqSec').addEventListener('toggle',()=>{if($('paqSec').open)pintarFotosBtn()});
+setTimeout(pintarFotosBtn,1500);
 
 /* recuperar desde un paquete (archivo .json o .txt) o desde un respaldo completo */
 function importarDatos(d){
@@ -1377,7 +1386,7 @@ estado();
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
-const DKEY='vl-parcela',BUILD='f17553c5';
+const DKEY='vl-parcela',BUILD='a42d8d2a';
 const valido=d=>!!(d&&d.tipo==='plano-datos'&&d.formato===1&&typeof d.titulo==='string'&&d.geometria&&d.geometria.puntos&&
   Array.isArray(d.geometria.zonas)&&Array.isArray(d.geometria.perimetro)&&Array.isArray(d.geometria.lineas)&&Array.isArray(d.inventario));
 const leer=()=>{try{const d=JSON.parse(localStorage.getItem(DKEY)||'null');return valido(d)?d:null}catch(e){return null}};
