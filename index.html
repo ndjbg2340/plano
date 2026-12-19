@@ -309,20 +309,29 @@ const RENUM={'MAD-03':'MAD-04','MAD-04':'MAD-05','MAD-05':'MAD-06','MAD-06':'MAD
   const P=G.puntos,m=P['MAD-03'];if(m){m.tipo='madrina';m.nombre='Madrina (poste) del lado este';delete m.fijo}
   if(G.perimetro&&!G.perimetro.includes('MAD-03'))G.perimetro.splice(G.perimetro.indexOf('MAD-02')+1,0,'MAD-03');
   const L=[];(G.lineas||[]).forEach(l=>{if(l.tipo==='lindero'&&((l.de==='MAD-02'&&l.a==='MAD-04')||(l.de==='MAD-04'&&l.a==='MAD-02'))){L.push({de:'MAD-02',a:'MAD-03',tipo:'lindero',nombre:'Este, tramo norte',largo:15.42,oficial:null},{de:'MAD-03',a:'MAD-04',tipo:'lindero',nombre:'Este, tramo sur',largo:16.7,oficial:null})}else L.push(l)});G.lineas=L;G.madV=2})();
+/* 19-dic: el terreno se divide con DIV-S–MAD-03 y PRI-04–PRI-05; PRI-01 y PRI-02 ya no existen (decisión del dueño) */
+function dividir(){const P=G.puntos;if(!P||G.divV>=2||!P['PRI-04']||!P['PRI-05']||!P['DIV-S']||!P['MAD-03'])return;
+  const [a,b,c,e]=[P['PRI-04'],P['PRI-05'],P['DIV-S'],P['MAD-03']],D=(a.x-b.x)*(c.y-e.y)-(a.y-b.y)*(c.x-e.x),t=((a.x-c.x)*(c.y-e.y)-(a.y-c.y)*(c.x-e.x))/D;
+  delete P['PRI-01'];delete P['PRI-02'];P['PRI-07']={x:a.x+t*(b.x-a.x),y:a.y+t*(b.y-a.y),tipo:'imaginario',nombre:'Cruce de DIV-S–MAD-03 con PRI-04–PRI-05',fijo:true};
+  G.lineas=(G.lineas||[]).filter(l=>l.de!=='PRI-01'&&l.a!=='PRI-01'&&l.de!=='PRI-02'&&l.a!=='PRI-02');
+  G.lineas.push({de:'MAD-01',a:'MAD-05',tipo:'lote',nombre:'Lindero oeste',largo:36.81,oficial:36.81},{de:'DIV-S',a:'MAD-03',tipo:'division',nombre:'División oeste-este',largo:0,oficial:null});
+  const V={ZA:['DIV-N','MAD-01','PRI-04','PRI-07','DIV-S'],ZPZ:['DIV-S','PRI-07','PRI-05','MAD-05','PRI-06'],'ZP-02':['PRI-07','MAD-03','MAD-04','PRI-05'],'ZP-03':['PRI-04','MAD-02','MAD-03','PRI-07']};
+  G.zonas=(G.zonas||[]).filter(z=>z.id!=='ZP-01'&&z.id!=='ZP-04').map(z=>V[z.id]?{...z,vertices:V[z.id]}:z);G.divV=2}
 (function parchar(){const P=G.puntos;if(!P||!P['MAD-06']||!P['MAD-05'])return;
   if(P['POR-01']&&!P['POR']){P['POR']=P['POR-01'];delete P['POR-01'];(G.lineas||[]).forEach(l=>{if(l.de==='POR-01')l.de='POR';if(l.a==='POR-01')l.a='POR'})}
   const d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),tri=(A,B,d1,d2,near)=>{const L=d(A,B),a=(d1*d1-d2*d2+L*L)/(2*L),h=Math.sqrt(Math.max(0,d1*d1-a*a)),ux=(B.x-A.x)/L,uy=(B.y-A.y)/L,m={x:A.x+a*ux,y:A.y+a*uy},s=[{x:m.x-h*uy,y:m.y+h*ux},{x:m.x+h*uy,y:m.y-h*ux}];return d(s[0],near)<d(s[1],near)?s[0]:s[1]};
   if(P['POR']){const A=P['MAD-06'],B=P['MAD-05'],L=d(A,B);Object.assign(P['POR'],{x:A.x+5.75*(B.x-A.x)/L,y:A.y+5.75*(B.y-A.y)/L,tipo:'porton',fisico:true,nombre:'Poste del portón (5,75 m de MAD-06)',replanteo:'5,75 m de MAD-06 hacia MAD-05'});(G.lineas||[]).forEach(l=>{if(l.tipo==='porton'){l.largo=5.75;l.oficial=null}})}
   if(P['DIV-N']&&P['MAD-01']&&P['MAD-07']&&!P['DIV-N'].fisico){Object.assign(P['DIV-N'],tri(P['MAD-01'],P['MAD-07'],26.90,25.35,P['DIV-N']),{fisico:true,replanteo:'26,90 m de MAD-01 y 25,35 m de MAD-07'})}
   if(P['DIV-S']&&P['MAD-07']&&P['DIV-N']&&!P['DIV-S'].fisico){Object.assign(P['DIV-S'],tri(P['MAD-07'],P['DIV-N'],15.63,19.42,P['DIV-S']),{fisico:true,replanteo:'15,63 m de MAD-07 y 19,42 m de DIV-N'})}
-  for(const k in P)if(/^PRI-0[1-6]$/.test(k))P[k].fijo=true;
+  for(const k in P)if(/^PRI-0[1-9]$/.test(k))P[k].fijo=true;
   /* 18-dic: el poste del lado este es MAD-03 (15,42 m de MAD-02 y 16,70 m de MAD-04) */
   if(P['MAD-03']&&P['MAD-02']&&P['MAD-04']&&!/poste/.test(P['MAD-03'].replanteo||'')){const A=P['MAD-02'],B=P['MAD-04'],L=d(A,B),a=15.42/32.12*L;Object.assign(P['MAD-03'],{x:A.x+a*(B.x-A.x)/L,y:A.y+a*(B.y-A.y)/L,replanteo:'15,42 m de MAD-02 y 16,70 m de MAD-04 (poste, medido el 18-dic)'});
     const Q=[P['PRI-04'],P['PRI-05'],P['PRI-01'],P['MAD-03']];if(Q.every(Boolean)&&P['PRI-02']){const [p1,p2,p3,p4]=Q,dd=(p1.x-p2.x)*(p3.y-p4.y)-(p1.y-p2.y)*(p3.x-p4.x),t=((p1.x-p3.x)*(p3.y-p4.y)-(p1.y-p3.y)*(p3.x-p4.x))/dd;Object.assign(P['PRI-02'],{x:p1.x+t*(p2.x-p1.x),y:p1.y+t*(p2.y-p1.y)})}}
 })();
+dividir();
 const FIX={};for(const k in G.puntos)FIX[k]=G.puntos[k];
 const PLAN={};for(const k in FIX)PLAN[k]={x:FIX[k].x,y:FIX[k].y};
-const VERSION='3.8';
+const VERSION='3.9';
 const MADS=Object.keys(FIX).filter(k=>FIX[k].tipo==='madrina').sort(cmpC);
 const PER=G.perimetro.map(k=>FIX[k]);
 const LIN=G.lineas;
@@ -332,12 +341,12 @@ const LADOS=[['MAD-01','MAD-02','Norte del '+LT('L3')],['MAD-02','MAD-03','Este 
   .map(([a,b,n])=>({a,b,n,k:a+'|'+b,plan:dist(FIX[a],FIX[b]),of:(LIN.find(l=>l.de===a&&l.a===b)||{}).oficial||null}));
 /* ---------- ajuste del plano con los lados medidos ---------- */
 /* Cada punto que no es madrina se rehace desde las madrinas como se marca en campo:
-   f→h a la misma distancia (m: a la misma fracción, para las mitades); PRI-02 es un cruce. */
-const REGLA={'PRI-01':{f:'MAD-01',h:'MAD-05'},'PRI-04':{f:'MAD-01',h:'MAD-02',m:1},'PRI-05':{f:'MAD-05',h:'MAD-04',m:1},
- 'PRI-06':{f:'MAD-06',h:'MAD-05'},'POR':{f:'MAD-06',h:'MAD-05'},'DIV-S':{f:'MAD-07',h:'PRI-01'},'DIV-N':{f:'MAD-01',h:'MAD-05'},
- 'PRI-02':{x:['PRI-04','PRI-05','PRI-01','MAD-03']}};
+   f→h a la misma distancia (m: a la misma fracción, para las mitades); PRI-07 es un cruce. */
+const REGLA={'PRI-04':{f:'MAD-01',h:'MAD-02',m:1},'PRI-05':{f:'MAD-05',h:'MAD-04',m:1},
+ 'PRI-06':{f:'MAD-06',h:'MAD-05'},'POR':{f:'MAD-06',h:'MAD-05'},'DIV-S':{f:'MAD-07',h:'MAD-01'},'DIV-N':{f:'MAD-01',h:'MAD-05'},
+ 'PRI-07':{x:['PRI-04','PRI-05','DIV-S','MAD-03']}};
 Object.assign(REGLA,G.reglasExtra||{});
-const ORDR=['PRI-01','PRI-04','PRI-05','PRI-06','POR','DIV-S','DIV-N',...(G.ordenExtra||[]),'PRI-02'];
+const ORDR=['PRI-04','PRI-05','PRI-06','POR','DIV-S','DIV-N',...(G.ordenExtra||[]),'PRI-07'];
 const marco=(A,B)=>{const L=dist(A,B);return {L,ux:(B.x-A.x)/L,uy:(B.y-A.y)/L}};
 ORDR.forEach(c=>{const r=REGLA[c];if(!r.f||!PLAN[c])return;const A=PLAN[r.f],B=PLAN[r.h],P=PLAN[c],{L,ux,uy}=marco(A,B);r.a=(P.x-A.x)*ux+(P.y-A.y)*uy;r.b=-(P.x-A.x)*uy+(P.y-A.y)*ux;r.t=r.a/L;if(r.m){r.t=0.5;r.b=0}});
 const cruce=(A,B,P,Q)=>{const rx=B.x-A.x,ry=B.y-A.y,sx=Q.x-P.x,sy=Q.y-P.y,den=rx*sy-ry*sx;if(Math.abs(den)<1e-9)return null;const u=((P.x-A.x)*sy-(P.y-A.y)*sx)/den;return {x:A.x+u*rx,y:A.y+u*ry}};
@@ -346,9 +355,9 @@ function resolver(N,b){const n=b.length,M=N.map((f,i)=>[...f,b[i]]);
     for(let r=0;r<n;r++){if(r===c)continue;const f=M[r][c]/M[c][c];if(f)for(let q=c;q<=n;q++)M[r][q]-=f*M[c][q]}}
   return M.map((f,i)=>f[n]/f[i])}
 const CERCAS=[['MAD-01','MAD-02'],['MAD-02','MAD-03'],['MAD-03','MAD-04'],['MAD-04','MAD-05'],['MAD-05','MAD-06'],['MAD-06','MAD-07']];
-const ESTC=['POR','PRI-01','PRI-02','PRI-04','PRI-05','PRI-06','DIV-N','DIV-S'];
-const COMP={'PRI-01':'MAD-05','PRI-02':'MAD-01','PRI-04':'MAD-02','PRI-05':'MAD-04','PRI-06':'MAD-05','DIV-N':'MAD-07','DIV-S':'DIV-N','POR':'MAD-06'};
-const nivE=c=>FIX[c]&&FIX[c].fisico?1:c==='PRI-02'||c==='DIV-S'?2:1;
+const ESTC=['POR','PRI-07','PRI-04','PRI-05','PRI-06','DIV-N','DIV-S'];
+const COMP={'PRI-07':'PRI-04','PRI-04':'MAD-02','PRI-05':'MAD-04','PRI-06':'MAD-05','DIV-N':'MAD-07','DIV-S':'DIV-N','POR':'MAD-06'};
+const nivE=c=>FIX[c]&&FIX[c].fisico?1:c==='PRI-07'||c==='DIV-S'?2:1;
 const ESP=[
  ['Árboles y frutales',[['Árbol grande (por identificar)','ARB'],['Totumo','TOT'],['Almendro','ALM'],['Mango','MAN'],['Cítrico (limón, naranja…)','CIT'],['Plátano','PLA'],['Coco','COC'],['Ciruela','CIR'],['Piña','PIN'],['Frutal por identificar','FRU'],['Nim','NIM'],['Palma','PAL'],['Cerca viva','CER']]],
  ['Cultivos y huerta',[['Yuca','YUC'],['Patilla','PAT'],['Melón','MEL'],['Caupí','CAU'],['Ají','AJI'],['Sábila','SAB'],['Semillero','SEM']]],
@@ -364,7 +373,7 @@ const APX={};G.aprox.puntos.forEach(p=>APX[p.codigo]=p);
 G.aprox.casa.esquinas.forEach((c,i)=>APX[c]={codigo:c,nombre:'Esquina de la casa',x:G.aprox.casa.poligono[i][0],y:G.aprox.casa.poligono[i][1]});
 const ORDEN=[
  {t:'Lados del lindero',d:'De madrina a madrina (ya medidos el 16-dic)',lados:true},
- {t:'Medidas sueltas (casa y esquina)',d:'Las 4 paredes de la casa por fuera, la prueba 3-4-5 en MAD-06, DIV-S a PRI-01 y DIV-S a MAD-05. Se escriben en «Lados del lindero», abajo, en «Otras medidas»',extras:true},
+ {t:'Medidas sueltas (casa y esquina)',d:'Las 4 paredes de la casa por fuera, POR a DIV-S, la escuadra grande en MAD-06, la cuerda en MAD-03 y la cerca oeste a la pared oeste en sus dos esquinas. Se escriben en «Lados del lindero», abajo, en «Otras medidas»',extras:true},
  {t:'Corregir CAS-04',d:'Abre CAS-04 en Registros, toca Editar y mídela desde CAS-01 y CAS-03, a lo largo de las paredes (MAD-06 y MAD-07 quedan en línea con ella)',fix:'CAS-04'},
  {t:'Pozo séptico',d:'Centro de la tapa y su radio',esp:'Pozo séptico',codes:['PSE-01']},
  {t:'Totumo',d:'Centro del tronco',esp:'Totumo',codes:['TOT-01']},
@@ -469,9 +478,9 @@ const medir=(m,A,B,d1,d2,lado,t)=>m==='perp'?perp(A,B,d1,d2,lado,t):trilat(A,B,d
 /* medidas sueltas: se guardan con los lados y van en el paquete, pero no mueven el plano */
 const EXTRAS=[['CAS-01','CAS-02','Pared norte de la casa, por fuera'],['CAS-02','CAS-03','Pared este de la casa'],['CAS-03','CAS-04','Pared del frente de la casa'],['CAS-04','CAS-01','Pared oeste de la casa'],
  ['ESQ','MAD-06','Esquina de MAD-06, prueba 3-4-5: 3 m por la cerca oeste, 4 m por la del frente; diagonal entre las marcas (5,00 = recta)'],
- ['DIV-S','PRI-01','De DIV-S a PRI-01 (estaca a 17,84 m de MAD-01 hacia MAD-05)'],['DIV-S','MAD-03','De DIV-S a MAD-03, el poste del lado este (más de 30 m: cinta y cuerda)'],['CUERDA','MAD-03','Cuerda tensa de MAD-02 a MAD-04: cuánto se sale el poste MAD-03 hacia afuera del terreno'],['CUERDA-IN','MAD-03','Lo mismo, si el poste queda hacia adentro del terreno'],['DIV-S','MAD-05','De DIV-S a MAD-05 (no cruza la casa)']]
+ ['POR','DIV-S','De POR a DIV-S, poste a poste (decide el ángulo de la esquina MAD-06)'],['ESQ8','MAD-06','Escuadra grande en MAD-06: 6 m por la cerca oeste, 8 m por la del frente; diagonal entre las marcas (10,00 = recta)'],['PAR-N','CAS-01','Cerca oeste a la pared oeste de la casa, en la esquina CAS-01 (en ángulo recto con la cerca)'],['PAR-S','CAS-04','Cerca oeste a la pared oeste de la casa, en la esquina CAS-04 (en ángulo recto con la cerca)'],['DIV-S','MAD-03','De DIV-S a MAD-03, el poste del lado este (más de 30 m: cinta y cuerda)'],['CUERDA','MAD-03','Cuerda tensa de MAD-02 a MAD-04: cuánto se sale el poste MAD-03 hacia afuera del terreno'],['CUERDA-IN','MAD-03','Lo mismo, si el poste queda hacia adentro del terreno'],['DIV-S','MAD-05','De DIV-S a MAD-05 (no cruza la casa)']]
  .map(([a,b,n])=>({a,b,n,k:'x:'+a+'|'+b}));
-function extraPlan(x){if(x.a.startsWith('CUERDA'))return 0;if(x.a==='ESQ'){const P=FIX['MAD-06'],A=FIX['MAD-07'],B=FIX['MAD-05'],u=Math.atan2(A.y-P.y,A.x-P.x)-Math.atan2(B.y-P.y,B.x-P.x);return Math.sqrt(25-24*Math.cos(u))}
+function extraPlan(x){if(x.a.startsWith('CUERDA'))return 0;if(x.a.startsWith('PAR-')){const q=C.pos&&C.pos[x.b],A=FIX['MAD-06'],B=FIX['MAD-07'];if(!q)return null;const {ux,uy}=marco(A,B);return Math.abs((q.x-A.x)*uy-(q.y-A.y)*ux)}if(x.a==='ESQ8'){const P=FIX['MAD-06'],A=FIX['MAD-07'],B=FIX['MAD-05'],u=Math.atan2(A.y-P.y,A.x-P.x)-Math.atan2(B.y-P.y,B.x-P.x);return Math.sqrt(100-96*Math.cos(u))}if(x.a==='ESQ'){const P=FIX['MAD-06'],A=FIX['MAD-07'],B=FIX['MAD-05'],u=Math.atan2(A.y-P.y,A.x-P.x)-Math.atan2(B.y-P.y,B.x-P.x);return Math.sqrt(25-24*Math.cos(u))}
   const A=FIX[x.a]||C.pos[x.a],B=FIX[x.b]||C.pos[x.b];return A&&B?dist(A,B):null}
 const ladosUsables=()=>LADOS.filter(l=>st.lados[l.k]>0).map(l=>({...l,d:st.lados[l.k],dif:st.lados[l.k]-(l.of||l.plan)})).filter(l=>Math.abs(l.dif)<=3&&l.a!=='MAD-03'&&l.b!=='MAD-03');
 function ajustar(){ajustar0();porton()}
@@ -544,7 +553,21 @@ function hilera(h,res){
   if(pts.some(q=>!dentro(q,PER)))av.push('Parte de la hilera queda fuera del lindero.');
   return {p:pts[Math.floor((n-1)/2)],pts,paso,av,largo:dist(pts[0],pts[n-1])};
 }
-function calcular(){
+/* La casa: rectángulo con la pared oeste paralela a la cerca oeste (o girada lo que digan las dos medidas a la cerca),
+   largo = paredes oeste y este, ancho = pared del frente (la de atrás mide más por las columnas). Se ubica con las esquinas bien medidas. */
+let CASA=null;
+function cuadrarCasa(r){CASA=null;const cs=['CAS-01','CAS-02','CAS-03','CAS-04'],A=FIX['MAD-06'],B=FIX['MAD-07'];if(!A||!B)return r;
+  const ok=cs.map(c=>{const i=r.info[c];return i&&i.medida&&i.p&&!(i.avisos||[]).some(t=>/Ángulo malo|no cierran/.test(t))?i.p:null});if(ok.filter(Boolean).length<2)return r;
+  const lw=(st.lados['x:CAS-04|CAS-01']>0&&st.lados['x:CAS-02|CAS-03']>0)?(st.lados['x:CAS-04|CAS-01']+st.lados['x:CAS-02|CAS-03'])/2:(st.lados['x:CAS-04|CAS-01']||st.lados['x:CAS-02|CAS-03']||10.84),w=st.lados['x:CAS-03|CAS-04']||st.lados['x:CAS-01|CAS-02']||8.65;
+  let {ux,uy}=marco(A,B),vx=uy,vy=-ux;if(vx*(CEN.x-A.x)+vy*(CEN.y-A.y)<0){vx=-vx;vy=-vy}
+  const pn=st.lados['x:PAR-N|CAS-01'],ps=st.lados['x:PAR-S|CAS-04'];if(pn>0&&ps>0){const sn=Math.max(-0.3,Math.min(0.3,(pn-ps)/lw)),cs2=Math.sqrt(1-sn*sn);[ux,uy,vx,vy]=[ux*cs2+vx*sn,uy*cs2+vy*sn,vx*cs2-ux*sn,vy*cs2-uy*sn]}
+  const off=[[lw,0],[lw,w],[0,w],[0,0]].map(([a,b])=>({x:a*ux+b*vx,y:a*uy+b*vy}));let ox=0,oy=0,n=0;ok.forEach((q,j)=>{if(q){ox+=q.x-off[j].x;oy+=q.y-off[j].y;n++}});ox/=n;oy/=n;
+  if(ps>0){const dd=(ox-A.x)*vx+(oy-A.y)*vy;ox+=(ps-dd)*vx;oy+=(ps-dd)*vy}
+  CASA=off.map(o=>({x:ox+o.x,y:oy+o.y}));
+  cs.forEach((c,j)=>{const i=r.info[c];if(i&&i.medida&&!ok[j]){i.p=CASA[j];r.pos[c]=CASA[j];i.avisos=['Cuadrada con las paredes medidas y la pared oeste paralela a la cerca oeste.']}});
+  return r}
+const calcular=()=>cuadrarCasa(calcular0());
+function calcular0(){
   ajustar();
   const pos={},info={},by={};
   for(const k in FIX)if(FIX[k].tipo!=='vecino')pos[k]={x:FIX[k].x,y:FIX[k].y};
@@ -636,7 +659,7 @@ const ZCOL={'ZA':'#3f8f4f','ZH':'#c98a1a','ZPZ':'#2f7fb5','ZP-01':'#7aa83a','ZP-
 const COLT={madrina:'#1f6b3a',imaginario:'var(--pri)',porton:'#b4540f'};
 function lotes(){const L={};vivos().forEach(p=>{if(p.tipo!=='lote'||!p.lote)return;const i=C.info[p.codigo];if(!i||!i.p)return;(L[p.lote]=L[p.lote]||[]).push(p)});
   for(const k in L)L[k].sort((a,b)=>cmpC(a.codigo,b.codigo));return L}
-function casaMedida(){const cs=['CAS-01','CAS-02','CAS-03','CAS-04'].map(c=>vivos().find(p=>p.codigo===c)).filter(p=>p&&C.info[p.codigo]&&C.info[p.codigo].medida);return cs.length>=3?cs.map(p=>C.info[p.codigo].p):null}
+function casaMedida(){if(CASA)return CASA;const cs=['CAS-01','CAS-02','CAS-03','CAS-04'].map(c=>vivos().find(p=>p.codigo===c)).filter(p=>p&&C.info[p.codigo]&&C.info[p.codigo].medida);return cs.length>=3?cs.map(p=>C.info[p.codigo].p):null}
 /* ---------- etiquetas del plano completo: cada texto busca un sitio libre (sin encimarse con otros textos ni con los puntos) ---------- */
 function marcasV(){const m=[];for(const c in FIX){if(FIX[c].tipo!=='vecino')m.push(FIX[c])}if(C&&C.info)vivos().forEach(p=>{const i=C.info[p.codigo];if(i&&i.p)m.push(i.p)});return m}
 function colocar(LB,k,{X,Y,Traw,marcas,segs,lim}){
@@ -1327,7 +1350,7 @@ const areaPoly=a=>Math.abs(a.reduce((s,p,i)=>{const q=a[(i+1)%a.length];return s
 const AREA_PLANO=areaPoly(G.perimetro.map(k=>PLAN[k]));
 function pintarArea(){const el=$('areaTxt');if(!el)return;const a=areaPoly(PER),d=a-AREA_PLANO,n=ladosUsables().length,aj=st.ajuste!==false&&n>0;
   el.className='msg '+(aj&&Math.abs(d)>=1?'warn':'mut');
-  el.innerHTML='<b>Área de la parcela: '+nf(a,1)+' m²</b>. '+(aj?'Sale de los '+n+' lado'+(n>1?'s':'')+' medido'+(n>1?'s':'')+'; sin ellos da '+nf(AREA_PLANO,1)+' m² ('+(d>0?'+':'')+nf(d,1)+' m²). ':'Sale del plano de loteo con DIV-N y DIV-S medidos (el plano solo: 2.500,5 m²). ')+'Para cerrar la forma sin cruzar la casa: en «Otras medidas», DIV-S a MAD-05 y DIV-S a PRI-01; y MAD-02 a MAD-05 si el yucal deja pasar la cinta.'}
+  el.innerHTML='<b>Área de la parcela: '+nf(a,1)+' m²</b>. '+(aj?'Sale de los '+n+' lado'+(n>1?'s':'')+' medido'+(n>1?'s':'')+'; sin ellos da '+nf(AREA_PLANO,1)+' m² ('+(d>0?'+':'')+nf(d,1)+' m²). ':'Sale del plano de loteo con DIV-N y DIV-S medidos (el plano solo: 2.500,5 m²). ')+'Para cerrar la forma sin cruzar la casa: en «Otras medidas», POR a DIV-S y la escuadra grande en MAD-06.'}
 function pintarAjuste(){
   $('ajusteChk').checked=st.ajuste!==false;pintarArea();
   const el=$('ajusteTxt'),n=ladosUsables().length;
@@ -1541,6 +1564,7 @@ pintarMandar();
 
 /* 18-dic: DIV-01 y DIV-02 eran temporales (ya son DIV-N y DIV-S, puntos fijos) y POR-02 era una nota del portón (ya es POR) */
 (function migrar(){const MAP={'DIV-01':'DIV-N','DIV-02':'DIV-S','POR-01':'POR'},vie=['DIV-01','DIV-02','POR-02'],ids=[];
+  Object.values(st.pts).forEach(p=>{if(p&&!p.borrado&&p.codigo==='PSE-01'&&!(p.radio>0)&&!st.pse2){p.radio=1;p.notas=((p.notas||'')+' [Diámetro de la tapa: 2 m, 19-dic]').trim();p.upd=Date.now();ids.push(p.id)}});st.pse2=1;
   if(!(st.madV>=2)){Object.values(st.pts).forEach(p=>{if(!p)return;let ch=false;['r1','r2','mad','hacia'].forEach(k=>{if(RENUM[p[k]]){p[k]=RENUM[p[k]];ch=true}});if(p.hil)['a','b'].forEach(k=>{if(RENUM[p.hil[k]]){p.hil[k]=RENUM[p.hil[k]];ch=true}});if(ch){p.upd=Date.now();ids.push(p.id)}});
     const nl={};for(const k in st.lados){const x=k.startsWith('x:'),[a,b]=k.replace(/^x:/,'').split('|');nl[(x?'x:':'')+renum(a)+'|'+renum(b)]=st.lados[k]}st.lados=nl;
     const ne={};for(const k in (st.estacas||{}))ne[renum(k)]=st.estacas[k];st.estacas=ne;
@@ -1564,7 +1588,7 @@ estado();
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
-const DKEY='vl-parcela',BUILD='7467f944';
+const DKEY='vl-parcela',BUILD='6e4ffea7';
 const valido=d=>!!(d&&d.tipo==='plano-datos'&&d.formato===1&&typeof d.titulo==='string'&&d.geometria&&d.geometria.puntos&&
   Array.isArray(d.geometria.zonas)&&Array.isArray(d.geometria.perimetro)&&Array.isArray(d.geometria.lineas)&&Array.isArray(d.inventario));
 const leer=()=>{try{const d=JSON.parse(localStorage.getItem(DKEY)||'null');return valido(d)?d:null}catch(e){return null}};
