@@ -1,8 +1,8 @@
 /* Service worker de la app instalable: guarda la app en el celular para que abra sin señal.
    Solo guarda los archivos de la app; los datos de la parcela y las medidas viven en el almacenamiento de la página. */
-const VERSION='fba23869';
+const VERSION='048e0b62';
 const CACHE='plano-'+VERSION;
-const ARCHIVOS=["./", "./index.html", "./fonts/archivo-latin.woff2", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-192.png", "./icons/icon-maskable-512.png", "./manifest.webmanifest"];
+const ARCHIVOS=["./", "./index.html", "./fonts/archivo-latin.woff2", "./fonts/barlow-semi-condensed-400.woff2", "./fonts/barlow-semi-condensed-500.woff2", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/icon-maskable-192.png", "./icons/icon-maskable-512.png", "./manifest.webmanifest"];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ARCHIVOS.map(u=>new Request(u,{cache:'reload'})))));
 });

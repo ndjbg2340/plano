@@ -6,4 +6,4 @@ Este repositorio tiene solo el código. La página no trae datos de ninguna parc
 
 Autor: NDJBG.
 
-Fuente tipográfica: Archivo (SIL Open Font License 1.1, ver `fonts/OFL.txt`).
+Fuentes tipográficas: Archivo y Barlow Semi Condensed (SIL Open Font License 1.1, ver `fonts/OFL.txt` y `fonts/OFL-Barlow.txt`).
