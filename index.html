@@ -51,6 +51,9 @@ html{touch-action:pan-x pan-y}.mapa{touch-action:pan-x pan-y;overscroll-behavior
 .orden .st{flex:none;width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;border:2px solid var(--line);color:var(--mut)}
 .orden .hecho .st{background:var(--g);border-color:var(--g);color:#fff}
 .orden .sig .st{border-color:var(--acc);color:var(--acc)}
+.chq{border-top:1px solid var(--line);padding:10px 4px}.chq label{display:block;color:var(--ink);font-size:16px;margin-bottom:6px}.chq small{display:block;color:var(--mut);font-size:14px;font-weight:400}.chq input{width:8em}
+details.dentro{margin:0;padding:0;border:0;box-shadow:none}
+.sep{border:0;border-top:1px solid var(--line);margin:14px 0}
 .orden small{display:block;color:var(--mut);font-size:13px}
 .lst{list-style:none;margin:0;padding:0}
 .lst li{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
@@ -101,7 +104,9 @@ body.sin-datos>header,body.sin-datos>main{display:none!important}
 #inicio .caja h2{margin-top:0}
 label.btn.p{background:var(--g);border-color:var(--g);color:#fff}
 #nueva{background:#0b4f8a;color:#fff;font-size:14px;padding:6px 14px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
-#nueva[hidden]{display:none}
+#nueva[hidden],#falta[hidden]{display:none}
+#falta{background:#7a3b00;color:#fff;font-size:14px;padding:6px 14px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+#falta .btn{background:#fff;color:#7a3b00;border-color:#fff;min-height:34px;padding:2px 12px;font-size:14px;margin:0;width:auto}
 #instalar{background:#13221a;color:#fff;font-size:14px;padding:6px 14px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
 #instalar[hidden]{display:none}
 #instalar button{background:#fff;color:#13221a;border-color:#fff;min-height:34px;padding:2px 12px;font-size:14px}
@@ -135,14 +140,17 @@ label.btn.p{background:var(--g);border-color:var(--g);color:#fff}
 </div>
 <div id="offline" hidden>Sin señal: la app sigue funcionando y todo queda guardado en el celular.</div>
 <div id="nueva" hidden>Hay una versión nueva de la app. <button type="button" id="nuevaBtn">Actualizar</button></div>
+<div id="falta" hidden>Falta el archivo nuevo de la parcela que Claude te mandó en el chat. <label class="btn" for="parcelaArch">Elegir archivo</label></div>
 <div id="instalar" hidden>Instálala para abrirla sin señal desde su ícono. <button type="button" id="instalarBtn">Instalar</button></div>
 </header>
 
 <main id="pMedir">
 <section>
-<h2>Orden de medición</h2>
+<h2>Falta por medir</h2>
+<div id="cheqs"></div>
 <ul class="orden" id="orden"></ul>
-<p class="mut">Toca un paso para llenar el formulario. Mide siempre al centro del poste de la madrina, del tronco o de la tapa.</p>
+<div class="row" style="margin:10px 0 4px"><button type="button" class="p" id="otroBtn">Agregar otro registro</button></div>
+<p class="mut">Toca un punto para llenar el formulario. Lo que vas midiendo sale de esta lista y queda en «Registros». Mide siempre al centro del poste de la madrina, del tronco o de la tapa.</p>
 </section>
 
 <section>
@@ -210,15 +218,6 @@ label.btn.p{background:var(--g);border-color:var(--g);color:#fff}
 <div id="fmsg" class="msg"></div>
 </section>
 
-<details id="ladosSec" open>
-<summary>Lados del lindero</summary>
-<p class="mut">Mide de madrina a madrina, al centro del poste. Si pasa de 30 m, clava una estaca a los 30 m y suma el resto. La diferencia con el plano dice si las madrinas están donde dice el plano.</p>
-<div class="scroll"><table id="lados"></table></div>
-<label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:16px;margin-top:10px"><input type="checkbox" id="ajusteChk" style="width:24px;min-height:24px"> Ajustar el plano con los lados medidos</label>
-<div id="ajusteTxt" class="msg mut"></div>
-<div id="areaTxt" class="msg mut"></div>
-</details>
-
 <details id="estSec" hidden>
 <summary>Estacas en PRI y DIV</summary>
 <p class="mut">Clava la estaca con la cinta como dice debajo de cada punto. Márcala como puesta y, si puedes, mide la comprobación. Si cuadra (menos de 0,30 m de diferencia), la app la ofrece como referencia.</p>
@@ -254,7 +253,16 @@ label.btn.p{background:var(--g);border-color:var(--g);color:#fff}
 <div class="row"><label class="btn" for="parcelaArch">Cambiar archivo de la parcela</label><input id="parcelaArch" type="file" accept=".json,.txt,application/json,text/plain" hidden></div>
 <div id="pmsg" class="msg"></div>
 <p class="mut" id="acerca" style="margin-top:12px"></p>
+<hr class="sep">
+<details id="ladosSec" class="dentro">
+<summary>Medidas ya confirmadas</summary>
+<p class="mut">No hace falta volver a tomarlas. Quedan aquí por si algún día hay que corregir una: el plano se calcula con ellas.</p>
+<div class="scroll"><table id="lados"></table></div>
+<label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:16px;margin-top:10px"><input type="checkbox" id="ajusteChk" style="width:24px;min-height:24px"> Ajustar el plano con los lados medidos</label>
+<div id="ajusteTxt" class="msg mut"></div>
 </details>
+</details>
+<p class="mut" id="verTxt" style="margin:14px 4px">App versión <b id="verN"></b>. <button type="button" class="s" id="buscarBtn">Buscar actualización</button> <span id="buscarMsg" role="status"></span></p>
 </main>
 
 <main id="pVer" hidden>
@@ -268,6 +276,7 @@ label.btn.p{background:var(--g);border-color:var(--g);color:#fff}
 <section>
 <h2>Zonas</h2>
 <div class="scroll"><table id="zonasT"></table></div>
+<div id="areaTxt" class="msg mut"></div>
 </section>
 <section>
 <h2>Lo registrado</h2>
@@ -331,16 +340,18 @@ function dividir(){const P=G.puntos;if(!P||G.divV>=2||!P['PRI-04']||!P['PRI-05']
 dividir();
 /* 29-dic: posiciones del ajuste conjunto con todas las medidas con cinta (mínimos cuadrados; ninguna se aparta más de 6 cm). Valen aunque el archivo de la parcela sea viejo. */
 /* 29-dic: la línea imaginaria MAD-01–MAD-05 separa la zona productiva (4 partes, al este) de la del pozo y la de semilleros, antes «Zona Árbol» (decisión del dueño) */
-(function zonas4(){const P=G.puntos;if(!P||G.divV>=3||!['MAD-01','MAD-02','MAD-03','MAD-04','MAD-05','DIV-N','DIV-S','PRI-04','PRI-05','PRI-06','PRI-07'].every(k=>P[k]))return;
+(function zonas4(){const P=G.puntos;if(!P||G.divV>=4||!['MAD-01','MAD-02','MAD-03','MAD-04','MAD-05','DIV-N','DIV-S','PRI-04','PRI-05','PRI-06','PRI-07'].every(k=>P[k]))return;
   const [a,b,c,e]=[P['MAD-01'],P['MAD-05'],P['DIV-S'],P['MAD-03']],D=(a.x-b.x)*(c.y-e.y)-(a.y-b.y)*(c.x-e.x),t=((a.x-c.x)*(c.y-e.y)-(a.y-c.y)*(c.x-e.x))/D;
   P['PRI-08']={x:a.x+t*(b.x-a.x),y:a.y+t*(b.y-a.y),tipo:'imaginario',nombre:'Cruce de DIV-S–MAD-03 con la línea MAD-01–MAD-05',fijo:true};
   const V={ZA:['DIV-N','MAD-01','PRI-08','DIV-S'],ZPZ:['DIV-S','PRI-08','MAD-05','PRI-06']},ar=ks=>{let s=0;ks.forEach((k,i)=>{const a=P[k],b=P[ks[(i+1)%ks.length]];s+=a.x*b.y-b.x*a.y});return Math.round(Math.abs(s)*5)/10};
-  G.zonas=(G.zonas||[]).filter(z=>z.id!=='ZP-01'&&z.id!=='ZP-04').map(z=>V[z.id]?{...z,vertices:V[z.id],...(z.id==='ZA'?{nombre:'Zona Semilleros'}:{}),lote:'Al oeste de la línea MAD-01–MAD-05',que_hay:z.id==='ZPZ'?'Pozo de agua y depósito':z.que_hay}:z);
-  G.zonas.push({id:'ZP-01',nombre:'ZP-01',lote:'Suroeste de la zona productiva',vertices:['PRI-08','PRI-07','PRI-05','MAD-05'],que_hay:'Yucal (YUC-L1)'},{id:'ZP-04',nombre:'ZP-04',lote:'Noroeste de la zona productiva',vertices:['MAD-01','PRI-04','PRI-07','PRI-08'],que_hay:'Al norte del yucal'});
-  G.zonas.forEach(z=>{if(z.vertices.every(k=>P[k]))z.area=ar(z.vertices)});G.divV=3})();
+  /* las 4 productivas se numeran en sentido horario desde MAD-01 */
+  const ZP=(id,lote,vertices,que_hay)=>({id,nombre:id,lote:lote+' de la zona productiva',vertices,que_hay});
+  G.zonas=(G.zonas||[]).filter(z=>!/^ZP-0/.test(z.id)).map(z=>V[z.id]?{...z,vertices:V[z.id],...(z.id==='ZA'?{nombre:'Zona Semilleros'}:{}),lote:'Al oeste de la línea MAD-01–MAD-05',que_hay:z.id==='ZPZ'?'Pozo de agua y depósito':z.que_hay}:z);
+  G.zonas.push(ZP('ZP-01','Noroeste',['MAD-01','PRI-04','PRI-07','PRI-08'],'Al norte del yucal'),ZP('ZP-02','Noreste',['PRI-04','MAD-02','MAD-03','PRI-07'],'En diagonal al yucal'),ZP('ZP-03','Sureste',['PRI-07','MAD-03','MAD-04','PRI-05'],'Al lado derecho (este) del yucal'),ZP('ZP-04','Suroeste',['PRI-08','PRI-07','PRI-05','MAD-05'],'Yucal (YUC-L1)'));
+  G.zonas.forEach(z=>{if(z.vertices.every(k=>P[k]))z.area=ar(z.vertices)});G.divV=4})();
 const FIX={};for(const k in G.puntos)FIX[k]=G.puntos[k];
 const PLAN={};for(const k in FIX)PLAN[k]={x:FIX[k].x,y:FIX[k].y};
-const VERSION='4.0';
+const VERSION='4.1';
 const MADS=Object.keys(FIX).filter(k=>FIX[k].tipo==='madrina').sort(cmpC);
 const PER=G.perimetro.map(k=>FIX[k]);
 const LIN=G.lineas;
@@ -383,7 +394,6 @@ const esLoteCod=c=>/-L\d+$/.test(c);
 const APX={};G.aprox.puntos.forEach(p=>APX[p.codigo]=p);
 G.aprox.casa.esquinas.forEach((c,i)=>APX[c]={codigo:c,nombre:'Esquina de la casa',x:G.aprox.casa.poligono[i][0],y:G.aprox.casa.poligono[i][1]});
 const ORDEN=[
- {t:'Comprobar 3 referencias',d:'POZ-01 a POR, centro de la tapa de PSE-01 a MAD-06 y TOT-01 a DIV-S. Se escriben abajo, en «Lados del lindero», «Otras medidas». Si alguna difiere más de 0,20 m, repite las medidas de ese punto',cheq:true},
  {t:'Árboles grandes',d:'Centro del tronco: ARB-01 (antes «cangle») y ARB-02, el de tronco claro de al lado',esp:'Árbol grande (por identificar)',codes:['ARB-01','ARB-02']},
  {t:'Depósito',d:'Centro del barril negro, al lado del pozo',esp:'Depósito',codes:['DEP-01']},
  {t:'Semillero',d:'Centro del semillero',esp:'Semillero',codes:['SEM-01']},
@@ -394,12 +404,10 @@ const ORDEN=[
  {t:'Mangos',d:'Zona Pozo, centro del tronco',esp:'Mango',codes:['MAN-01','MAN-02','MAN-03']},
  {t:'Ciruelas',d:'Zona Pozo, centro del tronco',esp:'Ciruela',codes:['CIR-01','CIR-02']},
  {t:'Yucal',d:'E1 noroeste, E2 noreste, E3 sureste, E4 suroeste; y el conteo de matas',esp:'Yuca',lote:'YUC-L1',min:4},
- {t:'Lados del lindero',d:'De madrina a madrina',lados:true},
  {t:'Pozo séptico',d:'Centro de la tapa y su radio',esp:'Pozo séptico',codes:['PSE-01']},
  {t:'Totumo',d:'Centro del tronco',esp:'Totumo',codes:['TOT-01']},
  {t:'Pozo de agua',d:'Centro del tubo amarillo',esp:'Pozo de agua',codes:['POZ-01']},
- {t:'Postes de cerca (opcional)',d:'Otros postes que sirvan de referencia: uno por registro, desde dos madrinas',esp:'Poste de cerca',pre:'PST',min:2},
- {t:'Medidas sueltas (opcional)',d:'La cerca oeste a la pared oeste en sus dos esquinas y la cuerda en MAD-03. Se escriben abajo, en «Lados del lindero», «Otras medidas»',extras:true}];
+ {t:'Hilera de arbolitos',d:'Junto a la cerca oeste: mide el primero y el último, y anota en Observaciones cuántos hay',esp:'Cerca viva',pre:'CER',min:2}];
 
 /* ---------- estado ---------- */
 let st={pts:{},lados:{},ladosUpd:0,estacas:{},estacasUpd:0,madV:2},pend=[],localOk=true;
@@ -1100,25 +1108,28 @@ function marcar(id){if(!pend.includes(id))pend.push(id);guardarLocal();sync()}
 /* ---------- listas y tablas ---------- */
 const edadTxt=p=>{const e=EDAD.find(([v])=>v===p.edad);return e&&p.edad?e[1]:''};
 function sembrada(p){if(!p.edad||p.edad==='25'||!p.fecha)return '';const [y,mo,d]=p.fecha.split('-').map(Number);const dt=new Date(y,mo-1,d);dt.setDate(dt.getDate()-Math.round(+p.edad*30.4));return dt.toLocaleDateString('es-CO',{month:'short',year:'numeric'})}
+/* las 3 comprobaciones se escriben aquí mismo; una que cuadra se va de la lista la próxima vez que se abre la app */
+const CHQ_TX={'POZ-01':'Del centro del tubo del pozo al poste del portón','PSE-01':'Del centro de la tapa del pozo séptico a MAD-06','TOT-01':'Del centro del tronco del totumo a DIV-S'},chqVis=new Set();
+function pintarCheqs(){
+  const el=$('cheqs'),L=CHEQ.map(x=>{const k='x:'+x[0]+'|'+x[1],me=st.lados[k],pl=extraPlan(EXTRAS.find(e=>e.k===k)),df=me>0&&pl?me-pl:null,mal=df!=null&&Math.abs(df)>0.2;if(!(me>0)||mal)chqVis.add(k);return {x,k,me,pl,df,mal}}).filter(q=>chqVis.has(q.k));
+  const res=q=>q.df==null?'':q.mal?`<span class="err">Difiere ${nf(Math.abs(q.df))} m. Mide otra vez; si sigue igual, repite las dos medidas de ${q.x[0]}.</span>`:`<span class="ok">✓ Cuadra: difiere ${nf(Math.abs(q.df))} m.</span>`;
+  /* las casillas no se rehacen al pasar de una a otra: solo cambia el resultado */
+  const f=L.map(q=>q.k+(q.pl?nf(q.pl):'')).join();if(el.dataset.f===f){L.forEach(q=>{el.querySelector(`[data-chr="${q.k}"]`).innerHTML=res(q);const c=el.querySelector(`[data-l="${q.k}"]`);if(c!==document.activeElement)c.value=q.me>0?String(q.me).replace('.',','):c.value});return L.filter(q=>q.df==null||q.mal).length}
+  el.dataset.f=f;el.innerHTML=L.length?'<p class="mut" style="margin:0 0 4px">Comprobaciones: una sola medida cada una.</p>'+L.map(q=>`<div class="chq"><label for="c-${q.x[0]}"><b>${q.x[0]} a ${q.x[1]}</b>${q.pl?': debe dar '+nf(q.pl)+' m':''}<small>${CHQ_TX[q.x[0]]}</small></label><input id="c-${q.x[0]}" data-l="${q.k}" inputmode="decimal" autocomplete="off" placeholder="Metros" value="${q.me>0?String(q.me).replace('.',','):''}"><div class="msg" data-chr="${q.k}">${res(q)}</div></div>`).join(''):'';
+  return L.filter(q=>q.df==null||q.mal).length}
 function pintarOrden(){
   const cods=new Set(vivos().filter(p=>p.tipo!=='hilera'&&C.info[p.codigo]&&C.info[p.codigo].medida).map(p=>p.codigo));
-  const nL=LADOS.filter(l=>!l.n.includes('opcional')&&st.lados[l.k]>0).length,tL=LADOS.filter(l=>!l.n.includes('opcional')).length;
-  let sig=false;
-  $('orden').innerHTML=ORDEN.map((o,i)=>{let h,c;
-    if(o.lados){h=nL+'/'+tL;c=nL>=tL}
-    else if(o.cheq){const n=CHEQ.filter(x=>st.lados['x:'+x[0]+'|'+x[1]]>0).length;h=n+'/'+CHEQ.length;c=n>=CHEQ.length}
-    else if(o.extras){const L=EXTRAS.slice(CHEQ.length,-1),n=L.filter(x=>st.lados[x.k]>0).length;h=n+'/'+L.length;c=n>=L.length}
-    else if(o.fix){const q=vivos().find(p=>p.codigo===o.fix);c=!!(q&&q.r1&&q.r2&&q.r1!=='MAD-06'&&q.r2!=='MAD-06');h=c?'✓':'pendiente'}
-    else if(o.codes){const n=o.codes.filter(x=>cods.has(x)).length;h=n+'/'+o.codes.length;c=n>=o.codes.length}
-    else if(o.lote){const n=vivos().filter(p=>p.lote===o.lote&&cods.has(p.codigo)).length;h=n+'/'+o.min;c=n>=o.min}
-    else{const n=[...cods].filter(x=>x.startsWith(o.pre+'-')).length,ni=INV.filter(r=>r.c.startsWith(o.pre+'-')&&!esLoteCod(r.c)).length;h=ni?n+'/'+ni:String(n);c=n>=Math.max(o.min,ni)}
-    const s=!c&&!sig;if(s)sig=true;
-    return `<li class="${c?'hecho':s?'sig':''}"><button type="button" data-o="${i}"><span class="st">${c?'✓':i+1}</span><span>${esc(o.t)} <b>${esc(h)}</b><small>${esc(o.d)}</small></span></button></li>`}).join('');
+  let k=pintarCheqs(),n0=0;
+  const L=ORDEN.map((o,i)=>{let h,c;
+    if(o.codes){const n=o.codes.filter(x=>cods.has(x)).length;h=o.codes.length-n;c=!h}
+    else if(o.lote){const n=vivos().filter(p=>p.lote===o.lote&&cods.has(p.codigo)).length;h=Math.max(0,o.min-n);c=!h}
+    else{const n=[...cods].filter(x=>x.startsWith(o.pre+'-')).length,ni=INV.filter(r=>r.c.startsWith(o.pre+'-')&&!esLoteCod(r.c)).length;h=Math.max(0,Math.max(o.min,ni)-n);c=!h}
+    if(c)return '';k++;n0++;
+    return `<li class="${n0===1?'sig':''}"><button type="button" data-o="${i}"><span class="st">${n0}</span><span>${esc(o.t)} <b>${h>1?'faltan '+h:'falta 1'}</b><small>${esc(o.d)}</small></span></button></li>`}).join('');
+  $('orden').innerHTML=L||(k?'':'<li class="mut">No falta nada de la lista. Con «Agregar otro registro» puedes sumar más.</li>');
 }
 function elegirPaso(i){
   const o=ORDEN[i];if(!o)return;
-  if(o.cheq){$('ladosSec').open=true;const f=$('lados').querySelector('[data-l="x:'+CHEQ[0][0]+'|'+CHEQ[0][1]+'"]');(f?f.closest('tr'):$('ladosSec')).scrollIntoView({behavior:'smooth',block:'center'});return}
-  if(o.lados||o.extras){$('ladosSec').open=true;$('ladosSec').scrollIntoView({behavior:'smooth'});return}
   if(o.fix){const q=vivos().find(p=>p.codigo===o.fix);if(q){editar(q.id);return}}
   limpiar();$('especie').value=o.esp;
   if(o.lote){$('esLote').checked=true;$('lote').value=o.lote}
@@ -1139,7 +1150,7 @@ async function pintarLista(){
     const hl=p.tipo==='hilera'&&p.hil;
     const det=[hl?`Hilera de ${p.hil.n}: `+(p.hil.modo==='entre'?p.hil.a+' → '+p.hil.b:p.hil.a+', cada '+nf(p.hil.paso)+' m'):'',p.tipo==='lote'?'Esquina de '+p.lote+(p.conteo?' · '+p.conteo+' matas':''):'',!hl&&p.cant>1?p.cant+' matas':'',edadTxt(p),r.p?zonaDe(r.p):'',!hl&&r.niv>1?'nivel '+r.niv:'',!hl&&p.r1?(p.metodo==='perp'?`${p.r1}→${p.r2} ${nf(p.d1)} m, ángulo recto ${nf(p.d2)} m`:`${p.r1} ${nf(p.d1)} · ${p.r2} ${nf(p.d2)} m`):''].filter(Boolean).join(' · ');
     return `<li><img data-f="${esc(p.id)}" alt="" hidden><div><b>${esc(p.codigo)}</b> ${esc(p.especie)}<small>${esc(det)}</small>${est}</div><button type="button" class="s" data-ed="${esc(p.id)}">Editar</button></li>`}).join('')
-    :'<li class="mut">Todavía no hay registros. Empieza por el orden de medición.</li>';
+    :'<li class="mut">Todavía no hay registros. Empieza por la lista «Falta por medir».</li>';
   for(const img of $('lista').querySelectorAll('img[data-f]')){const u=await urlFoto(st.pts[img.dataset.f]);if(u){img.src=u;img.hidden=false}}
 }
 function pintarLados(){
@@ -1147,9 +1158,9 @@ function pintarLados(){
   const dc=f=>'n '+(f.df==null?'':f.fuera?'err':Math.abs(f.df)>0.5?'warn':'ok'),dt=f=>f.df==null?'':(f.df>0?'+':'')+nf(f.df);
   /* mientras se escribe en la tabla no se rehace, para no cerrar el teclado */
   if(tb.contains(document.activeElement)&&tb.querySelector('input[data-l]')){F.forEach(f=>{const c=tb.querySelector(`[data-dif="${f.l.k}"]`);if(c){c.className=dc(f);c.textContent=dt(f)}const s=tb.querySelector(`[data-fuera="${f.l.k}"]`);if(s)s.hidden=!f.fuera});return}
-  tb.innerHTML='<tr><th>Lado</th><th class="n">Plano</th><th>Medido</th><th class="n">Dif.</th></tr>'+F.map(f=>{const l=f.l;
+  tb.innerHTML='<tr><th>Lado</th><th class="n">Plano</th><th>Medido</th><th class="n">Dif.</th></tr>'+F.filter(f=>f.me>0).map(f=>{const l=f.l;
     return `<tr><td><b class="nw">${l.a} – ${l.b}</b><br><span class="mut">${esc(l.n)}</span><span class="err" data-fuera="${l.k}"${f.fuera?'':' hidden'}><br>Difiere más de 3 m: no se usa en el ajuste. Revisa la medida.</span></td><td class="n">${nf(f.pl)}${l.of?'':' <span class="mut">calc.</span>'}</td><td><input data-l="${l.k}" inputmode="decimal" value="${f.me>0?String(f.me).replace('.',','):''}" aria-label="Medido ${l.a} a ${l.b}"></td><td data-dif="${l.k}" class="${dc(f)}">${dt(f)}</td></tr>`}).join('')
-   +'<tr><th colspan="4">Otras medidas (no mueven el plano)</th></tr>'+EXTRAS.map(x=>{const pl=extraPlan(x),me=st.lados[x.k],df=me>0&&pl?me-pl:null;
+   +'<tr><th colspan="4">Otras medidas (no mueven el plano)</th></tr>'+EXTRAS.filter(x=>st.lados[x.k]>0).map(x=>{const pl=extraPlan(x),me=st.lados[x.k],df=me>0&&pl?me-pl:null;
     return `<tr><td><b class="nw">${x.a==='ESQ'?'3-4-5':x.a+' – '+x.b}</b><br><span class="mut">${esc(x.n)}</span></td><td class="n">${pl?nf(pl)+' <span class="mut">calc.</span>':'—'}</td><td><input data-l="${x.k}" inputmode="decimal" value="${me>0?String(me).replace('.',','):''}" aria-label="Medido ${esc(x.n)}"></td><td class="n ${df==null?'':Math.abs(df)>(x.n.startsWith('Comprobar')?0.2:0.3)?'warn':'ok'}">${df==null?'':(df>0?'+':'')+nf(df)}</td></tr>`}).join('');
 }
 function pintarVerTablas(){
@@ -1440,7 +1451,9 @@ $('fotoPrev').onerror=()=>{$('fotoPrev').hidden=true};
 $('guardar').onclick=guardar;$('cancelar').onclick=()=>{limpiar();todo();msg($('fmsg'),'mut','')};$('borrar').onclick=borrar;
 $('lista').onclick=e=>{const b=e.target.closest('[data-ed]');if(b)editar(b.dataset.ed)};
 $('orden').onclick=e=>{const b=e.target.closest('[data-o]');if(b)elegirPaso(+b.dataset.o)};
-$('lados').addEventListener('change',e=>{const k=e.target.dataset.l;if(!k)return;const v=num(e.target.value);if(v>0)st.lados[k]=v;else delete st.lados[k];st.ladosUpd=Date.now();marcar('__lados');todo()});
+const cambioLado=e=>{const k=e.target.dataset.l;if(!k)return;const v=num(e.target.value);if(v>0)st.lados[k]=v;else delete st.lados[k];st.ladosUpd=Date.now();marcar('__lados');todo()};
+$('lados').addEventListener('change',cambioLado);$('cheqs').addEventListener('change',cambioLado);
+$('otroBtn').onclick=()=>{limpiar();vista();$('formSec').scrollIntoView({behavior:'smooth'})};
 $('capas').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;capas[b.dataset.c]=!capas[b.dataset.c];b.setAttribute('aria-pressed',capas[b.dataset.c]);dibujar($('svgV'),'V')};
 document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{const m=b.dataset.z[0],up=b.dataset.z[1]==='+';zoomA(m,up?zoom[m]*1.5:zoom[m]/1.5)});
 /* zoom: con dos dedos sobre el mapa (la página no se acerca) y con los botones; mantiene centrado lo que se ve */
@@ -1560,6 +1573,10 @@ $('parcelaArch').onchange=async()=>{const f=$('parcelaArch').files[0];$('parcela
   const act=OPC.datos||{};if((d.creado||'')<(act.creado||''))return msg($('pmsg'),'warn','Ese archivo es más viejo que el que ya tienes: no lo cambié.');
   const e=OPC.cambiarParcela(d);if(e)msg($('pmsg'),'err',e)};
 pintarParcela();
+/* versión a la vista: la app también se actualiza sola al cerrarla del todo y volverla a abrir; aquí se avisa */
+$('verN').textContent=VERSION;
+$('falta').hidden=G.med>=29;
+try{const k='vl-build',a=localStorage.getItem(k);if(a!==OPC.build){localStorage.setItem(k,OPC.build);if(a||vivos().length)setTimeout(()=>aviso('La app ya está actualizada: versión '+VERSION+'.'),900)}}catch(e){}
 /* «Mandar a Claude»: todos los paquetes sin mandar, en un solo compartir, con las fotos */
 const sinMandar=()=>paqs.filter(p=>p.estado!=='perdido'&&!p.compartido&&!p.guardado);
 function pintarMandar(n){const b=$('mandar');if(!b)return;if(n==null)n=sinMandar().length;b.hidden=!n;b.textContent=n>1?'Mandar los '+n+' a Claude':'Mandar a Claude'}
@@ -1607,7 +1624,7 @@ estado();
 (()=>{
 'use strict';
 const $=id=>document.getElementById(id);
-const DKEY='vl-parcela',BUILD='71d7e5ab';
+const DKEY='vl-parcela',BUILD='fba23869';
 const valido=d=>!!(d&&d.tipo==='plano-datos'&&d.formato===1&&typeof d.titulo==='string'&&d.geometria&&d.geometria.puntos&&
   Array.isArray(d.geometria.zonas)&&Array.isArray(d.geometria.perimetro)&&Array.isArray(d.geometria.lineas)&&Array.isArray(d.inventario));
 const leer=()=>{try{const d=JSON.parse(localStorage.getItem(DKEY)||'null');return valido(d)?d:null}catch(e){return null}};
@@ -1691,6 +1708,14 @@ if('serviceWorker' in navigator){
     const avisar=()=>{if(reg.waiting&&navigator.serviceWorker.controller)$('nueva').hidden=false};
     avisar();
     reg.addEventListener('updatefound',()=>{const w=reg.installing;if(w)w.addEventListener('statechange',()=>{if(w.state==='installed')avisar()})});
+    /* si la descarga empezó antes de llegar aquí, también se avisa */
+    if(reg.installing)reg.installing.addEventListener('statechange',avisar);
+    const bm=t=>{const e=$('buscarMsg');if(e)e.textContent=t};
+    $('buscarBtn').onclick=async()=>{
+      if(navigator.onLine===false)return bm('Sin señal: inténtalo cuando haya internet.');
+      bm('Buscando…');try{await reg.update()}catch(e){return bm('No pude buscar. Revisa la señal.')}
+      const w=reg.installing;if(w)await new Promise(r=>{const f=()=>{if(w.state!=='installing')r()};w.addEventListener('statechange',f);f();setTimeout(r,30000)});
+      if(reg.waiting){pidio=true;bm('Actualizando…');reg.waiting.postMessage('actualizar')}else bm(reg.installing?'Se está descargando: espera un momento y toca otra vez.':'Ya tienes la versión más nueva.')};
     const revisar=()=>{if(navigator.onLine!==false)reg.update().catch(()=>{})};
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')revisar()});
     window.addEventListener('online',revisar);
